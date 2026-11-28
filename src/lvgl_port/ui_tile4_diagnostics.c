@@ -13,7 +13,10 @@ static lv_obj_t *t4_rf_rssi_lbl         = NULL;
 static lv_obj_t *t4_rf_noise_lbl        = NULL;
 static lv_obj_t *t4_rf_health_lbl       = NULL;
 static lv_obj_t *t4_rf_chan_lbl         = NULL;
-static lv_obj_t *t4_scroll_cont         = NULL;
+static lv_obj_t *t4_tab_btns[4]         = { NULL, NULL, NULL, NULL };
+static lv_obj_t *t4_tab_lbls[4]         = { NULL, NULL, NULL, NULL };
+static lv_obj_t *t4_pages[4]            = { NULL, NULL, NULL, NULL };
+static uint8_t   t4_active_tab          = 0U;
 static lv_obj_t *t4_storage_status_lbl  = NULL;
 static lv_obj_t *t4_ant_master_lbl      = NULL;
 static lv_obj_t *t4_ant_slave_lbl       = NULL;
@@ -27,6 +30,65 @@ static lv_obj_t *t4_imu_lbl             = NULL;
 static lv_obj_t *t4_ble_ntrip_lbl       = NULL;
 static lv_obj_t *t4_wifi_lbl            = NULL;
 static lv_obj_t *t4_i2c_lbl             = NULL;
+
+static void t4_apply_tab_styles(void)
+{
+    for (uint8_t i = 0U; i < 4U; i++) {
+        bool active = (i == t4_active_tab);
+        if (t4_pages[i]) {
+            lv_obj_set_hidden(t4_pages[i], !active);
+        }
+        if (t4_tab_btns[i]) {
+            lv_obj_set_style_bg_color(
+                t4_tab_btns[i],
+                active ? lv_color_hex(0x0EA5E9) : lv_color_hex(0x1E293B),
+                0);
+        }
+        if (t4_tab_lbls[i]) {
+            lv_obj_set_style_text_color(
+                t4_tab_lbls[i],
+                active ? lv_color_hex(0xFFFFFF) : lv_color_hex(0x94A3B8),
+                0);
+        }
+    }
+}
+
+static void t4_subtab_cb(lv_event_t *e)
+{
+    uint8_t idx = (uint8_t)(uintptr_t)lv_event_get_user_data(e);
+    if (idx < 4U && idx != t4_active_tab) {
+        t4_active_tab = idx;
+        t4_apply_tab_styles();
+        if (t4_pages[idx]) {
+            lv_obj_scroll_to_y(t4_pages[idx], 0, LV_ANIM_OFF);
+        }
+    }
+}
+
+static lv_obj_t *t4_create_fixed_card(lv_obj_t *page,
+                                      lv_coord_t height_px,
+                                      lv_color_t text_col,
+                                      const char *init_text)
+{
+    lv_obj_t *card = lv_obj_create(page);
+    lv_obj_set_size(card, 308, height_px);
+    lv_obj_set_style_bg_color(card, lv_color_hex(0x111827), 0);
+    lv_obj_set_style_border_color(card, lv_color_hex(0x283B47), 0);
+    lv_obj_set_style_border_width(card, 1, 0);
+    lv_obj_set_style_radius(card, 4, 0);
+    lv_obj_set_style_pad_all(card, 4, 0);
+    lv_obj_set_scrollbar_mode(card, LV_SCROLLBAR_MODE_OFF);
+    lv_obj_set_scrollable(card, false);
+
+    lv_obj_t *lbl = lv_label_create(card);
+    lv_obj_set_width(lbl, 298);
+    lv_obj_align(lbl, LV_ALIGN_TOP_LEFT, 0, 0);
+    lv_label_set_long_mode(lbl, LV_LABEL_LONG_CLIP);
+    lv_label_set_text(lbl, init_text);
+    lv_obj_set_style_text_color(lbl, text_col, 0);
+    lv_obj_set_style_text_font(lbl, &lv_font_montserrat_12, 0);
+    return lbl;
+}
 
 void ui_tile4_diagnostics_create(lv_obj_t *parent)
 {
@@ -90,95 +152,89 @@ void ui_tile4_diagnostics_create(lv_obj_t *parent)
     lv_obj_set_style_text_font(t4_rf_chan_lbl, &lv_font_montserrat_12, 0);
     lv_obj_align(t4_rf_chan_lbl, LV_ALIGN_TOP_RIGHT, -6, 35);
 
-    // Subtle divider line
+    // Subtle divider line above Sub-Tab Bar
     lv_obj_t *t4_sep = lv_obj_create(parent);
     lv_obj_set_size(t4_sep, 308, 1);
-    lv_obj_align(t4_sep, LV_ALIGN_TOP_MID, 0, 83);
+    lv_obj_align(t4_sep, LV_ALIGN_TOP_MID, 0, 82);
     lv_obj_set_style_bg_color(t4_sep, lv_color_hex(0x283B47), 0);
     lv_obj_set_style_border_width(t4_sep, 0, 0);
     lv_obj_set_scrollbar_mode(t4_sep, LV_SCROLLBAR_MODE_OFF);
 
-    // 3. Scrollable Viewport for Diagnostic Telemetry (320 x 288 px, +57px viewport boost)
-    t4_scroll_cont = lv_obj_create(parent);
-    lv_obj_set_size(t4_scroll_cont, 320, 374 - 86);
-    lv_obj_align(t4_scroll_cont, LV_ALIGN_TOP_MID, 0, 86);
-    lv_obj_set_style_bg_opa(t4_scroll_cont, LV_OPA_TRANSP, 0);
-    lv_obj_set_style_border_width(t4_scroll_cont, 0, 0);
-    lv_obj_set_style_radius(t4_scroll_cont, 0, 0);
-    lv_obj_set_scroll_dir(t4_scroll_cont, LV_DIR_VER);
-    lv_obj_set_scrollbar_mode(t4_scroll_cont, LV_SCROLLBAR_MODE_AUTO);
-    lv_obj_set_flex_flow(t4_scroll_cont, LV_FLEX_FLOW_COLUMN);
-    lv_obj_set_style_pad_row(t4_scroll_cont, 10, 0);
-    lv_obj_set_style_pad_all(t4_scroll_cont, 6, 0);
-    lv_obj_set_style_pad_bottom(t4_scroll_cont, 20, 0);
+    // 3. Pinned 4-Sub-Tab Selector Bar (Eliminates vertical scroll/word-wrap bounce)
+    static const char *const kTabNames[4] = { "GNSS", "RF", "SYS", "LINK" };
+    lv_obj_t *tab_bar = lv_obj_create(parent);
+    lv_obj_set_size(tab_bar, 308, 28);
+    lv_obj_align(tab_bar, LV_ALIGN_TOP_MID, 0, 85);
+    lv_obj_set_style_bg_opa(tab_bar, LV_OPA_TRANSP, 0);
+    lv_obj_set_style_border_width(tab_bar, 0, 0);
+    lv_obj_set_style_pad_all(tab_bar, 0, 0);
+    lv_obj_set_style_pad_column(tab_bar, 4, 0);
+    lv_obj_set_flex_flow(tab_bar, LV_FLEX_FLOW_ROW);
+    lv_obj_set_scrollbar_mode(tab_bar, LV_SCROLLBAR_MODE_OFF);
+    lv_obj_set_scrollable(tab_bar, false);
 
-    // 1. Storage Status
-    t4_storage_status_lbl = lv_label_create(t4_scroll_cont);
-    lv_obj_set_width(t4_storage_status_lbl, 300);
-    lv_label_set_long_mode(t4_storage_status_lbl, LV_LABEL_LONG_WRAP);
-    lv_label_set_text(t4_storage_status_lbl, "Storage: Auto-Detecting...");
-    lv_obj_set_style_text_color(t4_storage_status_lbl, lv_color_hex(0x22D3EE), 0);
-    lv_obj_set_style_text_font(t4_storage_status_lbl, &lv_font_montserrat_12, 0);
+    for (uint8_t i = 0U; i < 4U; i++) {
+        lv_obj_t *btn = lv_btn_create(tab_bar);
+        lv_obj_set_size(btn, 74, 28);
+        lv_obj_set_style_radius(btn, 4, 0);
+        lv_obj_set_style_pad_all(btn, 0, 0);
+        lv_obj_set_style_shadow_width(btn, 0, 0);
+        lv_obj_add_event_cb(btn, t4_subtab_cb, LV_EVENT_CLICKED, (void *)(uintptr_t)i);
 
-    // 2. ANT1 Master GNSS
-    t4_ant_master_lbl = lv_label_create(t4_scroll_cont);
-    lv_obj_set_width(t4_ant_master_lbl, 300);
-    lv_label_set_long_mode(t4_ant_master_lbl, LV_LABEL_LONG_WRAP);
-    lv_label_set_text(t4_ant_master_lbl, "[ANT1 MASTER] Waiting for GNSS fix...");
-    lv_obj_set_style_text_color(t4_ant_master_lbl, lv_color_hex(0x00FF88), 0);
-    lv_obj_set_style_text_font(t4_ant_master_lbl, &lv_font_montserrat_12, 0);
+        lv_obj_t *blbl = lv_label_create(btn);
+        lv_label_set_text(blbl, kTabNames[i]);
+        lv_obj_set_style_text_font(blbl, &lv_font_montserrat_12, 0);
+        lv_obj_center(blbl);
 
-    // 3. ANT2 Slave GNSS
-    t4_ant_slave_lbl = lv_label_create(t4_scroll_cont);
-    lv_obj_set_width(t4_ant_slave_lbl, 300);
-    lv_label_set_long_mode(t4_ant_slave_lbl, LV_LABEL_LONG_WRAP);
-    lv_label_set_text(t4_ant_slave_lbl, "[ANT2 SLAVE] Waiting for heading/slave data...");
-    lv_obj_set_style_text_color(t4_ant_slave_lbl, lv_color_hex(0xFFCC00), 0);
-    lv_obj_set_style_text_font(t4_ant_slave_lbl, &lv_font_montserrat_12, 0);
+        t4_tab_btns[i] = btn;
+        t4_tab_lbls[i] = blbl;
+    }
 
-    // 4. Base Station Telemetry
-    t4_base_station_lbl = lv_label_create(t4_scroll_cont);
-    lv_obj_set_width(t4_base_station_lbl, 300);
-    lv_label_set_long_mode(t4_base_station_lbl, LV_LABEL_LONG_WRAP);
-    lv_label_set_text(t4_base_station_lbl, "[BASE STATION] Waiting for RTCM...");
-    lv_obj_set_style_text_color(t4_base_station_lbl, lv_color_hex(0x38BDF8), 0);
-    lv_obj_set_style_text_font(t4_base_station_lbl, &lv_font_montserrat_12, 0);
+    // 4. Four Independent Fixed-Card Sub-Pages (320 x 258 px at y=116)
+    for (uint8_t i = 0U; i < 4U; i++) {
+        lv_obj_t *pg = lv_obj_create(parent);
+        lv_obj_set_size(pg, 320, 374 - 116);
+        lv_obj_align(pg, LV_ALIGN_TOP_MID, 0, 116);
+        lv_obj_set_style_bg_opa(pg, LV_OPA_TRANSP, 0);
+        lv_obj_set_style_border_width(pg, 0, 0);
+        lv_obj_set_style_radius(pg, 0, 0);
+        lv_obj_set_scroll_dir(pg, LV_DIR_VER);
+        lv_obj_set_scrollbar_mode(pg, LV_SCROLLBAR_MODE_AUTO);
+        lv_obj_set_flex_flow(pg, LV_FLEX_FLOW_COLUMN);
+        lv_obj_set_style_pad_row(pg, 6, 0);
+        lv_obj_set_style_pad_all(pg, 6, 0);
+        lv_obj_set_style_pad_bottom(pg, 14, 0);
+        t4_pages[i] = pg;
+    }
 
-    // 5. UM982 COM1 Full-Duplex Info
-    t4_com1_lbl = lv_label_create(t4_scroll_cont);
-    lv_obj_set_width(t4_com1_lbl, 300);
-    lv_label_set_long_mode(t4_com1_lbl, LV_LABEL_LONG_WRAP);
-    lv_label_set_text(t4_com1_lbl, "[UM982 COM1 IO17/18 @ 115200 Full-Duplex]\nRX: 0 B | TX: 0 B (RTCM: 0 B) | NMEA: 0 | HDG: 0\nLast NMEA: Waiting...");
-    lv_obj_set_style_text_color(t4_com1_lbl, lv_color_hex(0xFFFFFF), 0);
-    lv_obj_set_style_text_font(t4_com1_lbl, &lv_font_montserrat_12, 0);
+    // Page 0 (GNSS): ANT1 Master, ANT2 Slave, Base Station, COM1, UM982 Audit
+    t4_ant_master_lbl = t4_create_fixed_card(
+        t4_pages[0], 58, lv_color_hex(0x00FF88),
+        "[ANT1 MASTER] Waiting for GNSS fix...");
+    t4_ant_slave_lbl = t4_create_fixed_card(
+        t4_pages[0], 72, lv_color_hex(0xFFCC00),
+        "[ANT2 SLAVE] Waiting for heading/slave data...");
+    t4_base_station_lbl = t4_create_fixed_card(
+        t4_pages[0], 58, lv_color_hex(0x38BDF8),
+        "[BASE STATION] Waiting for RTCM...");
+    t4_com1_lbl = t4_create_fixed_card(
+        t4_pages[0], 72, lv_color_hex(0xFFFFFF),
+        "[UM982 COM1 IO17/18 @ 115200 Full-Duplex]\nRX: 0 B | TX: 0 B (RTCM: 0 B) | NMEA: 0 | HDG: 0\nLast NMEA: Waiting...");
+    t4_um982_audit_lbl = t4_create_fixed_card(
+        t4_pages[0], 84, lv_color_hex(0x00FFAA),
+        "[UM982 RECEIVER STATE & LOGLIST]\nVer: Querying...\nMode: -- | Cfg: --\nLogs: --\nLast ACK: Waiting...");
 
-    // 6. UM982 Receiver State & Loglist Audit
-    t4_um982_audit_lbl = lv_label_create(t4_scroll_cont);
-    lv_obj_set_width(t4_um982_audit_lbl, 300);
-    lv_label_set_long_mode(t4_um982_audit_lbl, LV_LABEL_LONG_WRAP);
-    lv_label_set_text(t4_um982_audit_lbl, "[UM982 RECEIVER STATE & LOGLIST]\nVer: Querying...\nMode: -- | Cfg: --\nLogs: --\nLast ACK: Waiting...");
-    lv_obj_set_style_text_color(t4_um982_audit_lbl, lv_color_hex(0x00FFAA), 0);
-    lv_obj_set_style_text_font(t4_um982_audit_lbl, &lv_font_montserrat_12, 0);
-
-    // 7. E220 LoRa Info
+    // Page 1 (RF): E220 LoRa Hardware + RTCM3 Audit + Registers
     char init_buf[192];
-    t4_e220_lbl = lv_label_create(t4_scroll_cont);
-    lv_obj_set_width(t4_e220_lbl, 300);
-    lv_label_set_long_mode(t4_e220_lbl, LV_LABEL_LONG_WRAP);
     snprintf(init_buf, sizeof(init_buf),
              "[E220 LoRa Hardware IO41/42 @ %lu]\n"
              "AUX:1 Edges:0 | Regs:--\n"
              "RX:0B -> COM1(RTCM):0B | OK:0 Err:0\n"
              "1006:0 | 74:0 | 84:0 | 94:0 | 1230:0",
              (unsigned long)current_settings.e220_uart_baud);
-    lv_label_set_text(t4_e220_lbl, init_buf);
-    lv_obj_set_style_text_color(t4_e220_lbl, lv_color_hex(0xFFCC00), 0);
-    lv_obj_set_style_text_font(t4_e220_lbl, &lv_font_montserrat_12, 0);
+    t4_e220_lbl = t4_create_fixed_card(
+        t4_pages[1], 136, lv_color_hex(0xFFCC00), init_buf);
 
-    // 8. E220 Target & Registers
-    t4_e220_cfg_lbl = lv_label_create(t4_scroll_cont);
-    lv_obj_set_width(t4_e220_cfg_lbl, 300);
-    lv_label_set_long_mode(t4_e220_cfg_lbl, LV_LABEL_LONG_WRAP);
     snprintf(init_buf, sizeof(init_buf),
              "Target: CH%u %lu/%.1fk %uB %udBm",
              current_settings.e220_channel,
@@ -186,49 +242,33 @@ void ui_tile4_diagnostics_create(lv_obj_t *parent)
              current_settings.e220_air_rate_kbps,
              current_settings.e220_subpacket_bytes,
              current_settings.e220_tx_power_dbm);
-    lv_label_set_text(t4_e220_cfg_lbl, init_buf);
-    lv_obj_set_style_text_color(t4_e220_cfg_lbl, lv_color_hex(0xCCCCCC), 0);
-    lv_obj_set_style_text_font(t4_e220_cfg_lbl, &lv_font_montserrat_12, 0);
+    t4_e220_cfg_lbl = t4_create_fixed_card(
+        t4_pages[1], 52, lv_color_hex(0xCCCCCC), init_buf);
 
-    // 9. Power & Battery (AXP2101 PMIC)
-    t4_power_lbl = lv_label_create(t4_scroll_cont);
-    lv_obj_set_width(t4_power_lbl, 300);
-    lv_label_set_long_mode(t4_power_lbl, LV_LABEL_LONG_WRAP);
-    lv_label_set_text(t4_power_lbl, "[POWER / PMIC AXP2101]\nVBAT: --.-V (--%) | VBUS: -- | Chg: --");
-    lv_obj_set_style_text_color(t4_power_lbl, lv_color_hex(0x38BDF8), 0);
-    lv_obj_set_style_text_font(t4_power_lbl, &lv_font_montserrat_12, 0);
+    // Page 2 (SYS): Storage, Power/PMIC, IMU/10DOF, I2C Buses
+    t4_storage_status_lbl = t4_create_fixed_card(
+        t4_pages[2], 28, lv_color_hex(0x22D3EE),
+        "Storage: Auto-Detecting...");
+    t4_power_lbl = t4_create_fixed_card(
+        t4_pages[2], 72, lv_color_hex(0x38BDF8),
+        "[POWER / PMIC AXP2101]\nVBAT: --.-V (--%) | VBUS: -- | Chg: --");
+    t4_imu_lbl = t4_create_fixed_card(
+        t4_pages[2], 98, lv_color_hex(0x10B981),
+        "[IMU & POLE TILT] QMI8658 @ 250Hz\nLive: Pitch: 0.0 deg | Roll: 0.0 deg\nAcc(g): X:+0.00 Y:+0.00 Z:+0.00\nGyr(d/s): X:+0.0 Y:+0.0 Z:+0.0\nTare: P: 0.0 deg R: 0.0 deg | Lever: 1.80m [ON]");
+    t4_i2c_lbl = t4_create_fixed_card(
+        t4_pages[2], 60, lv_color_hex(0x2DD4BF),
+        "[I2C0 BUS STATUS]\nTCA:OK | AXP:OK | Touch:OK | RTC:OK | IMU:OK | ES8311:OK");
 
-    // 10. IMU & Pole Tilt (QMI8658)
-    t4_imu_lbl = lv_label_create(t4_scroll_cont);
-    lv_obj_set_width(t4_imu_lbl, 300);
-    lv_label_set_long_mode(t4_imu_lbl, LV_LABEL_LONG_WRAP);
-    lv_label_set_text(t4_imu_lbl, "[IMU & POLE TILT] QMI8658 @ 250Hz\nLive: Pitch: 0.0 deg | Roll: 0.0 deg\nAcc(g): X:+0.00 Y:+0.00 Z:+0.00\nGyr(d/s): X:+0.0 Y:+0.0 Z:+0.0\nTare: P: 0.0 deg R: 0.0 deg | Lever: 1.80m [ON]");
-    lv_obj_set_style_text_color(t4_imu_lbl, lv_color_hex(0x10B981), 0);
-    lv_obj_set_style_text_font(t4_imu_lbl, &lv_font_montserrat_12, 0);
+    // Page 3 (LINK): BLE Companion & NTRIP Arbiter + Wi-Fi Web Portal
+    t4_ble_ntrip_lbl = t4_create_fixed_card(
+        t4_pages[3], 80, lv_color_hex(0x38BDF8),
+        "[BLE & NTRIP ARBITER]\nBLE: INIT | Mode: AUTO | Active: NONE");
+    t4_wifi_lbl = t4_create_fixed_card(
+        t4_pages[3], 60, lv_color_hex(0xA78BFA),
+        "[WIFI & WEB PORTAL]\nWi-Fi: INACTIVE");
 
-    // 11. BLE Companion & RTCM Arbiter
-    t4_ble_ntrip_lbl = lv_label_create(t4_scroll_cont);
-    lv_obj_set_width(t4_ble_ntrip_lbl, 300);
-    lv_label_set_long_mode(t4_ble_ntrip_lbl, LV_LABEL_LONG_WRAP);
-    lv_label_set_text(t4_ble_ntrip_lbl, "[BLE & NTRIP ARBITER]\nBLE: INIT | Mode: AUTO | Active: NONE");
-    lv_obj_set_style_text_color(t4_ble_ntrip_lbl, lv_color_hex(0x38BDF8), 0);
-    lv_obj_set_style_text_font(t4_ble_ntrip_lbl, &lv_font_montserrat_12, 0);
-
-    // 12. Wi-Fi & Web Portal
-    t4_wifi_lbl = lv_label_create(t4_scroll_cont);
-    lv_obj_set_width(t4_wifi_lbl, 300);
-    lv_label_set_long_mode(t4_wifi_lbl, LV_LABEL_LONG_WRAP);
-    lv_label_set_text(t4_wifi_lbl, "[WIFI & WEB PORTAL]\nWi-Fi: INACTIVE");
-    lv_obj_set_style_text_color(t4_wifi_lbl, lv_color_hex(0xA78BFA), 0);
-    lv_obj_set_style_text_font(t4_wifi_lbl, &lv_font_montserrat_12, 0);
-
-    // 12. I2C Bus Status
-    t4_i2c_lbl = lv_label_create(t4_scroll_cont);
-    lv_obj_set_width(t4_i2c_lbl, 300);
-    lv_label_set_long_mode(t4_i2c_lbl, LV_LABEL_LONG_WRAP);
-    lv_label_set_text(t4_i2c_lbl, "[I2C0 BUS STATUS]\nTCA:OK | AXP:OK | Touch:OK | RTC:OK | IMU:OK | ES8311:OK");
-    lv_obj_set_style_text_color(t4_i2c_lbl, lv_color_hex(0x2DD4BF), 0);
-    lv_obj_set_style_text_font(t4_i2c_lbl, &lv_font_montserrat_12, 0);
+    t4_active_tab = 0U;
+    t4_apply_tab_styles();
 }
 
 void ui_tile4_diagnostics_update(const RoverUIData_t *d, uint32_t now_ms, char *buf, size_t buf_sz)

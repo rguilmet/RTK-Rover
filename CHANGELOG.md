@@ -5,6 +5,10 @@ All notable changes to the **RTK Rover** project will be documented in this file
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.14.2] - 2026-11-28
+### Changed
+- **Anti-Bounce Sub-Tabbed Tile 4 Diagnostics ([`ui_tile4_diagnostics.c`](src/lvgl_port/ui_tile4_diagnostics.c)):** Replaced the single variable-height wrapping flex list below `t4_rf_card` with 4 pinned subsystem tabs (`GNSS` / `RF` / `SYS` / `LINK`) and fixed-height `LV_LABEL_LONG_CLIP` section cards (`t4_create_fixed_card`), eliminating vertical text-wrap bounce while reading telemetry fields.
+
 ## [v0.14.1] - 2026-11-28
 ### Fixed
 - **Boot Mutex Self-Deadlock in BLE Local-UI Reflection ([`ble_bridge_rpc.cpp`](src/ble_bridge/ble_bridge_rpc.cpp), [`test_rover_core_math.py`](scripts/test_rover_core_math.py)):** Removed the outer `settings_lock(20U)` wrapper around `settings_get_snapshot(&snap)` inside `capture_current_reflected_state()` (`s_settings_mux` is a non-recursive FreeRTOS mutex acquired internally by `settings_get_snapshot()`), resolving a `setup()` hang caught during `v0.14.0` post-flash `COM3` boot log verification.
