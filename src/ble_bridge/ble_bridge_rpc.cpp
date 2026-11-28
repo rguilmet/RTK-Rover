@@ -79,11 +79,8 @@ static void capture_current_reflected_state(RoverReflectedState_t *out)
 {
     if (!out) return;
     memset(out, 0, sizeof(*out));
-    SystemSettings snap = current_settings;
-    if (settings_lock(20U)) {
-        settings_get_snapshot(&snap);
-        settings_unlock();
-    }
+    SystemSettings snap;
+    settings_get_snapshot(&snap);
     out->initialized                        = true;
     out->antenna_height_m                   = snap.antenna_height_m;
     out->antenna_spacing_m                  = snap.antenna_spacing_m;

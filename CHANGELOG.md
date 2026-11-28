@@ -5,6 +5,10 @@ All notable changes to the **RTK Rover** project will be documented in this file
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.14.1] - 2026-11-28
+### Fixed
+- **Boot Mutex Self-Deadlock in BLE Local-UI Reflection ([`ble_bridge_rpc.cpp`](src/ble_bridge/ble_bridge_rpc.cpp), [`test_rover_core_math.py`](scripts/test_rover_core_math.py)):** Removed the outer `settings_lock(20U)` wrapper around `settings_get_snapshot(&snap)` inside `capture_current_reflected_state()` (`s_settings_mux` is a non-recursive FreeRTOS mutex acquired internally by `settings_get_snapshot()`), resolving a `setup()` hang caught during `v0.14.0` post-flash `COM3` boot log verification.
+
 ## [v0.14.0] - 2026-11-28
 ### Added & Integrated
 - **Plan 2 Phase 2.5 -- FICP Rover Extension Profile (`0x82..0x8A`, `0xA1`) & Bidirectional Local State Reflection ([`ble_bridge_internal.h`](src/ble_bridge/ble_bridge_internal.h), [`ble_bridge_rpc.cpp`](src/ble_bridge/ble_bridge_rpc.cpp), [`ble_bridge.cpp`](src/ble_bridge/ble_bridge.cpp), [`waypoint_manager.h`](src/waypoint_manager/waypoint_manager.h), [`waypoint_remote_ext.cpp`](src/waypoint_manager/waypoint_remote_ext.cpp), [`waypoint_csv_store.cpp`](src/waypoint_manager/waypoint_csv_store.cpp), [`waypoint_survey_log.cpp`](src/waypoint_manager/waypoint_survey_log.cpp), [`ui_tile5_settings.c`](src/lvgl_port/ui_tile5_settings.c), [`test_rover_core_math.py`](scripts/test_rover_core_math.py)):**

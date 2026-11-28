@@ -13,7 +13,7 @@ import sys
 import unittest
 
 __filename__ = os.path.basename(__file__)
-__version__ = "v1.7.0"
+__version__ = "v1.7.1"
 
 ROVER_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 CORE_ROOT = os.path.abspath(os.path.join(ROVER_ROOT, "..", "libraries", "Field_Instrument_Core"))
@@ -656,6 +656,9 @@ class RoverCoreMathTests(unittest.TestCase):
         self.assertIn("waypoint_remote_guidance_get_target", csv_txt)
         self.assertIn("waypoint_survey_ext_emit_result", srv_txt)
         self.assertIn("waypoint_survey_ext_reset_overrides", srv_txt)
+        # Guard against nested s_settings_mux deadlock in capture_current_reflected_state()
+        self.assertIn("settings_get_snapshot(&snap)", rpc_txt)
+        self.assertNotIn("if (settings_lock(20U))", rpc_txt)
 
 
 def run_xtensa_syntax_checks():
