@@ -608,6 +608,15 @@ static bool handle_sensor_cal(const JsonDocument &doc,
     const char *act = doc["action"] | "";
     if (strcasecmp(act, "tare") == 0 || strcasecmp(act, "tare_level") == 0) {
         trigger_tare_pole_level();
+    } else if (strcasecmp(act, "tare_reset") == 0 || strcasecmp(act, "reset_tare") == 0) {
+        if (!settings_lock(50U)) {
+            return fail_rpc(err_code_out, err_reason_out, err_reason_sz,
+                            FICP_ERR_BUSY_LOCKED, "Settings lock timeout");
+        }
+        current_settings.pole_tilt_tare_pitch_deg = 0.0f;
+        current_settings.pole_tilt_tare_roll_deg  = 0.0f;
+        settings_unlock();
+        mark_settings_dirty();
     } else if (strcasecmp(act, "mag_cal_start_or_finish") == 0 || strcasecmp(act, "mag_cal") == 0) {
         trigger_mag_cal_start_or_finish();
     } else if (strcasecmp(act, "mag_cal_cancel") == 0 || strcasecmp(act, "cancel") == 0) {
@@ -617,10 +626,15 @@ static bool handle_sensor_cal(const JsonDocument &doc,
                         FICP_ERR_INVALID_PARAM, "Unknown sensor calibration action");
     }
     ble_bridge_mark_ui_dirty(false);
+    ble_bridge_sync_reflected_snapshot();
+    const bool has_tare = (fabsf(current_settings.pole_tilt_tare_pitch_deg) > 0.05f ||
+                           fabsf(current_settings.pole_tilt_tare_roll_deg)  > 0.05f);
     if (ack_json_out && ack_json_sz > 0U) {
         snprintf(ack_json_out, ack_json_sz,
-                 "{\"action\":\"%s\",\"mag_cal_active\":%s}",
-                 act, rover_sensors_is_mag_cal_collecting() ? "true" : "false");
+                 "{\"action\":\"%s\",\"mag_cal_active\":%s,\"level_tare_active\":%s}",
+                 act,
+                 rover_sensors_is_mag_cal_collecting() ? "true" : "false",
+                 has_tare ? "true" : "false");
     }
     return true;
 }

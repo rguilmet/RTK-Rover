@@ -60,6 +60,9 @@ typedef struct {
     int16_t       active_wp_idx;
     bool          survey_active;
     uint8_t       survey_pct;
+    bool          mag_cal_collecting;
+    bool          mag_cal_valid;
+    uint8_t       mag_cal_pct;
 } RoverBleTelemCache_t;
 
 static portMUX_TYPE              s_telem_mux     = portMUX_INITIALIZER_UNLOCKED;
@@ -182,6 +185,9 @@ static void rover_ble_snapshot_cb(JsonObject settings_out, JsonObject runtime_ou
         if (r_act) {
             runtime_out["target_label"] = lbl_b;
         }
+        runtime_out["level_tare_active"] = (fabsf(snap.pole_tilt_tare_pitch_deg) > 0.05f ||
+                                            fabsf(snap.pole_tilt_tare_roll_deg)  > 0.05f);
+        runtime_out["mag_cal_active"]    = rover_sensors_is_mag_cal_collecting();
     }
 }
 
@@ -392,12 +398,18 @@ static size_t rover_ble_telem_pack_cb(uint8_t *out, size_t max_len, uint8_t *msg
     FicAxp2101Status_t pwr = {};
     rover_power_get_snapshot(&pwr);
 
+    const bool level_tare = (fabsf(current_settings.pole_tilt_tare_pitch_deg) > 0.05f ||
+                             fabsf(current_settings.pole_tilt_tare_roll_deg)  > 0.05f);
+
     uint8_t flags = 0U;
-    if (t.mag_anomaly)       flags |= (1U << 0);
-    if (t.base_valid)        flags |= (1U << 1);
-    if (s_slave_dimmed)      flags |= (1U << 2);
-    if (t.lever_arm_applied) flags |= (1U << 3);
-    if (t.hdg_valid)         flags |= (1U << 4);
+    if (t.mag_anomaly)        flags |= (1U << 0);
+    if (t.base_valid)         flags |= (1U << 1);
+    if (s_slave_dimmed)       flags |= (1U << 2);
+    if (t.lever_arm_applied)  flags |= (1U << 3);
+    if (t.hdg_valid)          flags |= (1U << 4);
+    if (level_tare)           flags |= (1U << 5);
+    if (t.mag_cal_collecting) flags |= (1U << 6);
+    if (t.mag_cal_valid)      flags |= (1U << 7);
 
     uint8_t pwr_flags = 0U;
     if (pwr.vbus_good)                    pwr_flags |= (1U << 0);
@@ -425,7 +437,8 @@ static size_t rover_ble_telem_pack_cb(uint8_t *out, size_t max_len, uint8_t *msg
     write_u16_le(&out[36], t.base_id);
     write_i32_le(&out[38], (int32_t)llround(t.tip_height_m * 1000.0));
     write_i32_le(&out[42], (int32_t)llroundf(t.baro_rel_m * 1000.0f));
-    write_i16_le(&out[46], 0);
+    out[46] = t.mag_cal_pct;
+    out[47] = 0U;
     out[48] = (uint8_t)t.fix_type;
     out[49] = (uint8_t)t.slave_fix_type;
     out[50] = (uint8_t)t.hdg_src;
@@ -642,9 +655,12 @@ extern "C" void ble_bridge_feed_state(const RoverUIData_t *state)
     s_telem.noise_dbm         = state->e220_stats.ambient_noise_dbm;
     s_telem.air_rate_kbps     = state->e220_stats.active_air_rate_kbps;
     s_telem.rtcm_active_src   = (uint8_t)state->rtcm_arbiter.active_source;
-    s_telem.active_wp_idx     = state->active_target_idx;
-    s_telem.survey_active     = state->survey_in_progress;
-    s_telem.survey_pct        = state->survey_progress_pct;
+    s_telem.active_wp_idx      = state->active_target_idx;
+    s_telem.survey_active      = state->survey_in_progress;
+    s_telem.survey_pct         = state->survey_progress_pct;
+    s_telem.mag_cal_collecting = (state->mag_cal_status == MAG_CAL_COLLECTING);
+    s_telem.mag_cal_valid      = state->mag_ellipsoid_cal_valid;
+    s_telem.mag_cal_pct        = state->mag_cal_progress_pct;
     portEXIT_CRITICAL(&s_telem_mux);
 }
 

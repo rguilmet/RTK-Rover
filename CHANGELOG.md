@@ -5,6 +5,12 @@ All notable changes to the **RTK Rover** project will be documented in this file
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.14.4] - 2026-12-03
+### Added
+- **0x81 Live Calibration Flags & `0x89` `tare_reset` RPC ([`ble_bridge.cpp`](src/ble_bridge/ble_bridge.cpp), [`ble_bridge_rpc.cpp`](src/ble_bridge/ble_bridge_rpc.cpp)):**
+  - Packed `level_tare_active` (flags bit 5), `mag_cal_collecting` (bit 6), `mag_cal_valid` (bit 7), and `mag_cal_pct` (`out[46]`) into the 83-byte `0x81` telemetry stream plus snapshot runtime keys so companion apps track live Rover tare and magnetometer calibration progress.
+  - Added `"tare_reset"` (`"reset_tare"`) action to `0x89` `MSG_ROVER_SENSOR_CAL` to clear pole tilt tare offsets and refresh Tile 3 / snapshot state.
+
 ## [v0.14.3] - 2026-11-28
 ### Fixed
 - **Route `REC ON/OFF` Reboot Crash (`Field_Instrument_Core v1.2.5`):** Rebuilt with `Field_Instrument_Core v1.2.5`, fixing `fic_ring_logger_init()` where `memset(logger, 0, sizeof(*logger))` wiped `s_route_logger.file`'s C++ `fs::File` vtable pointer before `file.print()`, which crashed and rebooted the Rover on the first local Tile 0 `REC` tap or Android FICP `0x86` toggle.
