@@ -11,6 +11,8 @@ static lv_obj_t *t3_bezel_lbls[12]  = {NULL};
 static lv_obj_t *t3_tilt_lbl        = NULL;
 static lv_obj_t *t3_cal_btn         = NULL;
 static lv_obj_t *t3_cal_lbl         = NULL;
+static lv_obj_t *t3_north_pill      = NULL;
+static lv_obj_t *t3_north_lbl       = NULL;
 lv_obj_t        *t3_tare_btn        = NULL;
 lv_obj_t        *t3_tare_lbl        = NULL;
 
@@ -18,6 +20,7 @@ static float s_compass_hdg_deg      = 0.0f;
 static float s_bubble_x_deg         = 0.0f;
 static float s_bubble_y_deg         = 0.0f;
 static bool  s_compass_drawn_once   = false;
+static int8_t s_north_pill_state    = -1;
 
 static const char *kBezelNames[12]  = {"N", "30", "60", "E", "120", "150", "S", "210", "240", "W", "300", "330"};
 static const float kBezelAngles[12] = {0.0f, 30.0f, 60.0f, 90.0f, 120.0f, 150.0f, 180.0f, 210.0f, 240.0f, 270.0f, 300.0f, 330.0f};
@@ -317,6 +320,24 @@ void ui_tile3_compass_create(lv_obj_t *parent)
     lv_obj_set_style_text_font(t3_cal_lbl, &lv_font_montserrat_12, 0);
     lv_obj_center(t3_cal_lbl);
 
+    // True North (TN) / Magnetic North (MN) Reference Pill in Top-Right Dial Corner
+    t3_north_pill = lv_obj_create(parent);
+    lv_obj_set_size(t3_north_pill, 38, 22);
+    lv_obj_align(t3_north_pill, LV_ALIGN_TOP_RIGHT, -10, 78);
+    lv_obj_set_style_radius(t3_north_pill, 6, 0);
+    lv_obj_set_style_border_width(t3_north_pill, 1, 0);
+    lv_obj_set_style_pad_all(t3_north_pill, 0, 0);
+    lv_obj_set_style_bg_opa(t3_north_pill, LV_OPA_COVER, 0);
+    lv_obj_set_style_bg_color(t3_north_pill, lv_color_hex(0x1E293B), 0);
+    lv_obj_set_style_border_color(t3_north_pill, lv_color_hex(0x475569), 0);
+    lv_obj_set_scrollbar_mode(t3_north_pill, LV_SCROLLBAR_MODE_OFF);
+    lv_obj_set_scrollable(t3_north_pill, false);
+    t3_north_lbl = lv_label_create(t3_north_pill);
+    lv_label_set_text(t3_north_lbl, "--");
+    lv_obj_set_style_text_font(t3_north_lbl, &lv_font_montserrat_12, 0);
+    lv_obj_set_style_text_color(t3_north_lbl, lv_color_hex(0x94A3B8), 0);
+    lv_obj_center(t3_north_lbl);
+
     // Compact Tare Button shifted to the right edge of the screen
     t3_tare_btn = lv_button_create(parent);
     lv_obj_set_size(t3_tare_btn, 64, 28);
@@ -351,6 +372,37 @@ void ui_tile3_compass_update(const RoverUIData_t *d, char *buf, size_t buf_sz)
         lv_label_set_text(t3_hdg_lbl, buf);
     } else {
         lv_label_set_text(t3_hdg_lbl, "WALK TO ALIGN");
+    }
+
+    if (t3_north_pill && t3_north_lbl) {
+        int8_t north_state = 0; // "--"
+        if (d->heading_valid && d->heading_source != HDG_SRC_NONE) {
+            bool is_true_north = (d->heading_source == HDG_SRC_DUAL_FIX ||
+                                  d->heading_source == HDG_SRC_DUAL_FLT ||
+                                  d->heading_source == HDG_SRC_DISP ||
+                                  d->heading_source == HDG_SRC_COG ||
+                                  d->mag_cal_valid);
+            north_state = is_true_north ? 1 : 2;
+        }
+        if (north_state != s_north_pill_state) {
+            s_north_pill_state = north_state;
+            if (north_state == 1) {
+                lv_obj_set_style_bg_color(t3_north_pill, lv_color_hex(0x0F5132), 0);
+                lv_obj_set_style_border_color(t3_north_pill, lv_color_hex(0x10B981), 0);
+                lv_obj_set_style_text_color(t3_north_lbl, lv_color_hex(0x00FF88), 0);
+                lv_label_set_text(t3_north_lbl, "TN");
+            } else if (north_state == 2) {
+                lv_obj_set_style_bg_color(t3_north_pill, lv_color_hex(0x92400E), 0);
+                lv_obj_set_style_border_color(t3_north_pill, lv_color_hex(0xF59E0B), 0);
+                lv_obj_set_style_text_color(t3_north_lbl, lv_color_hex(0xFDE68A), 0);
+                lv_label_set_text(t3_north_lbl, "MN");
+            } else {
+                lv_obj_set_style_bg_color(t3_north_pill, lv_color_hex(0x1E293B), 0);
+                lv_obj_set_style_border_color(t3_north_pill, lv_color_hex(0x475569), 0);
+                lv_obj_set_style_text_color(t3_north_lbl, lv_color_hex(0x94A3B8), 0);
+                lv_label_set_text(t3_north_lbl, "--");
+            }
+        }
     }
 
     float bl_m = (d->baseline_length_m > 0.01f) ? d->baseline_length_m : current_settings.antenna_spacing_m;

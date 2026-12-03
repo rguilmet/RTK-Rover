@@ -5,6 +5,12 @@ All notable changes to the **RTK Rover** project will be documented in this file
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.14.7] - 2026-12-03
+### Added
+- **Tile 3 `TN`/`MN` Compass Reference Pill & `0x81` `ext_flags` ([`ui_tile3_compass.c`](src/lvgl_port/ui_tile3_compass.c), [`ble_bridge.cpp`](src/ble_bridge/ble_bridge.cpp)):**
+  - Added a top-right north-reference pill (`TN` Emerald for True North GNSS / tared 9-DOF sources, `MN` Amber for un-tared Magnetic North prior to outdoor `DUAL FIX` lock, `--` when invalid) on Tile 3.
+  - Packed `state->mag_cal_valid` (learned True-North tare) into bit 0 (`ext_flags`) of reserved byte 47 in the 83-byte `0x81` `MSG_ROVER_TELEM` payload so companion apps mirror `TN`/`MN` state identically.
+
 ## [v0.14.6] - 2026-12-03
 ### Added
 - **FICP Logging & Auto-Off State Exposure ([`ble_bridge.cpp`](src/ble_bridge/ble_bridge.cpp), [`ble_bridge_rpc.cpp`](src/ble_bridge/ble_bridge_rpc.cpp)):**

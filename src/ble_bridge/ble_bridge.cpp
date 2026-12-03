@@ -64,6 +64,7 @@ typedef struct {
     uint8_t       survey_pct;
     bool          mag_cal_collecting;
     bool          mag_cal_valid;
+    bool          mag_tn_valid;
     uint8_t       mag_cal_pct;
 } RoverBleTelemCache_t;
 
@@ -518,7 +519,9 @@ static size_t rover_ble_telem_pack_cb(uint8_t *out, size_t max_len, uint8_t *msg
     write_i32_le(&out[38], (int32_t)llround(t.tip_height_m * 1000.0));
     write_i32_le(&out[42], (int32_t)llroundf(t.baro_rel_m * 1000.0f));
     out[46] = t.mag_cal_pct;
-    out[47] = 0U;
+    uint8_t ext_flags = 0U;
+    if (t.mag_tn_valid) ext_flags |= (1U << 0);
+    out[47] = ext_flags;
     out[48] = (uint8_t)t.fix_type;
     out[49] = (uint8_t)t.slave_fix_type;
     out[50] = (uint8_t)t.hdg_src;
@@ -740,6 +743,7 @@ extern "C" void ble_bridge_feed_state(const RoverUIData_t *state)
     s_telem.survey_pct         = state->survey_progress_pct;
     s_telem.mag_cal_collecting = (state->mag_cal_status == MAG_CAL_COLLECTING);
     s_telem.mag_cal_valid      = state->mag_ellipsoid_cal_valid;
+    s_telem.mag_tn_valid       = state->mag_cal_valid;
     s_telem.mag_cal_pct        = state->mag_cal_progress_pct;
     portEXIT_CRITICAL(&s_telem_mux);
 }
