@@ -11,6 +11,8 @@
 #include "../lvgl_port/lvgl_port.h"
 #include "../storage/route_logger.h"
 #include "../storage/serial_logger.h"
+#include "../storage/nmea_logger.h"
+#include "../storage/rtcm_logger.h"
 
 #include <SD.h>
 #include <SD_MMC.h>
@@ -162,9 +164,16 @@ static void rover_ble_snapshot_cb(JsonObject settings_out, JsonObject runtime_ou
         settings_out["line_audio_fade_m"]  = snap.line_audio_fade_m;
         settings_out["ntrip_host"]         = snap.ntrip_host;
         settings_out["ntrip_host_ip"]      = snap.ntrip_host_ip;
-        settings_out["ntrip_port"]         = snap.ntrip_port;
-        settings_out["ntrip_mountpoint"]   = snap.ntrip_mountpoint;
-        settings_out["ntrip_user_email"]   = snap.ntrip_user_email;
+        settings_out["ntrip_port"]                = snap.ntrip_port;
+        settings_out["ntrip_mountpoint"]          = snap.ntrip_mountpoint;
+        settings_out["ntrip_user_email"]          = snap.ntrip_user_email;
+        settings_out["enable_serial_logging"]     = (snap.enable_serial_logging || serial_logger_is_active());
+        settings_out["enable_nmea_logging"]       = (snap.enable_nmea_logging || nmea_logger_is_active());
+        settings_out["enable_rtcm_logging"]       = (snap.enable_rtcm_logging || rtcm_logger_is_active());
+        settings_out["enable_telemetry_logging"]  = snap.enable_telemetry_logging;
+        settings_out["enable_imu_logging"]        = snap.enable_imu_logging;
+        settings_out["enable_touch_logging"]      = snap.enable_touch_logging;
+        settings_out["auto_shutdown_battery_min"] = snap.auto_shutdown_battery_min;
     }
 
     if (want_runtime) {
@@ -204,6 +213,13 @@ static bool rover_ble_config_update_cb(JsonObjectConst settings_in,
     uint8_t new_bright = 80U;
     bool chg_vol = false;
     uint8_t new_vol = 40U;
+    bool chg_serial = false;
+    bool new_serial = false;
+    bool chg_nmea = false;
+    bool new_nmea = false;
+    bool chg_rtcm = false;
+    bool new_rtcm = false;
+    bool chg_auto_off = false;
 
     if (!settings_lock(200U)) {
         snprintf(err_reason, err_reason_sz, "Settings lock timeout");
@@ -317,7 +333,71 @@ static bool rover_ble_config_update_cb(JsonObjectConst settings_in,
             changed = true;
         }
     }
+    if (settings_in["enable_serial_logging"].is<bool>()) {
+        bool v = settings_in["enable_serial_logging"].as<bool>();
+        current_settings.enable_serial_logging = v;
+        applied_out["enable_serial_logging"] = v;
+        chg_serial = true;
+        new_serial = v;
+        changed = true;
+    }
+    if (settings_in["enable_nmea_logging"].is<bool>()) {
+        bool v = settings_in["enable_nmea_logging"].as<bool>();
+        current_settings.enable_nmea_logging = v;
+        applied_out["enable_nmea_logging"] = v;
+        chg_nmea = true;
+        new_nmea = v;
+        changed = true;
+    }
+    if (settings_in["enable_rtcm_logging"].is<bool>()) {
+        bool v = settings_in["enable_rtcm_logging"].as<bool>();
+        current_settings.enable_rtcm_logging = v;
+        applied_out["enable_rtcm_logging"] = v;
+        chg_rtcm = true;
+        new_rtcm = v;
+        changed = true;
+    }
+    if (settings_in["enable_telemetry_logging"].is<bool>()) {
+        current_settings.enable_telemetry_logging = settings_in["enable_telemetry_logging"].as<bool>();
+        applied_out["enable_telemetry_logging"] = current_settings.enable_telemetry_logging;
+        changed = true;
+    }
+    if (settings_in["enable_imu_logging"].is<bool>()) {
+        current_settings.enable_imu_logging = settings_in["enable_imu_logging"].as<bool>();
+        applied_out["enable_imu_logging"] = current_settings.enable_imu_logging;
+        changed = true;
+    }
+    if (settings_in["enable_touch_logging"].is<bool>()) {
+        current_settings.enable_touch_logging = settings_in["enable_touch_logging"].as<bool>();
+        applied_out["enable_touch_logging"] = current_settings.enable_touch_logging;
+        changed = true;
+    }
+    if (settings_in["auto_shutdown_battery_min"].is<int>()) {
+        int m = settings_in["auto_shutdown_battery_min"].as<int>();
+        if (m == 0 || m == 5 || m == 15 || m == 30) {
+            current_settings.auto_shutdown_battery_min = (uint8_t)m;
+            applied_out["auto_shutdown_battery_min"] = current_settings.auto_shutdown_battery_min;
+            chg_auto_off = true;
+            changed = true;
+        }
+    }
     settings_unlock();
+
+    if (chg_serial) {
+        if (new_serial) serial_logger_start();
+        else            serial_logger_stop();
+    }
+    if (chg_nmea) {
+        if (new_nmea) nmea_logger_start();
+        else          nmea_logger_stop();
+    }
+    if (chg_rtcm) {
+        if (new_rtcm) rtcm_logger_start();
+        else          rtcm_logger_stop();
+    }
+    if (chg_auto_off) {
+        rover_note_user_activity();
+    }
 
     if (chg_bright) {
         if (s_slave_dimmed) {

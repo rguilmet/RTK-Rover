@@ -7,6 +7,8 @@
 #include "../rtcm_arbiter/rtcm_arbiter.h"
 #include "../storage/route_logger.h"
 #include "../storage/serial_logger.h"
+#include "../storage/nmea_logger.h"
+#include "../storage/rtcm_logger.h"
 
 #include <ArduinoJson.h>
 #include <math.h>
@@ -47,6 +49,13 @@ typedef struct {
     bool     remote_active;
     bool     remote_line;
     char     remote_label_b[WAYPOINT_LABEL_LEN];
+    bool     enable_serial_logging;
+    bool     enable_nmea_logging;
+    bool     enable_rtcm_logging;
+    bool     enable_telemetry_logging;
+    bool     enable_imu_logging;
+    bool     enable_touch_logging;
+    uint8_t  auto_shutdown_battery_min;
 } RoverReflectedState_t;
 
 static RoverReflectedState_t s_ref = {};
@@ -105,6 +114,13 @@ static void capture_current_reflected_state(RoverReflectedState_t *out)
                                                 NULL, NULL,
                                                 out->remote_label_b,
                                                 sizeof(out->remote_label_b));
+    out->enable_serial_logging     = (snap.enable_serial_logging || serial_logger_is_active());
+    out->enable_nmea_logging       = (snap.enable_nmea_logging || nmea_logger_is_active());
+    out->enable_rtcm_logging       = (snap.enable_rtcm_logging || rtcm_logger_is_active());
+    out->enable_telemetry_logging  = snap.enable_telemetry_logging;
+    out->enable_imu_logging        = snap.enable_imu_logging;
+    out->enable_touch_logging      = snap.enable_touch_logging;
+    out->auto_shutdown_battery_min = snap.auto_shutdown_battery_min;
 }
 
 static void emit_runtime_guidance_event(const char *origin)
@@ -202,6 +218,34 @@ void ble_bridge_poll_local_reflection(uint32_t now_ms)
         sdoc["line_audio_fade_m"] = cur.line_audio_fade_m;
         has_s = true;
     }
+    if (cur.enable_serial_logging != s_ref.enable_serial_logging) {
+        sdoc["enable_serial_logging"] = cur.enable_serial_logging;
+        has_s = true;
+    }
+    if (cur.enable_nmea_logging != s_ref.enable_nmea_logging) {
+        sdoc["enable_nmea_logging"] = cur.enable_nmea_logging;
+        has_s = true;
+    }
+    if (cur.enable_rtcm_logging != s_ref.enable_rtcm_logging) {
+        sdoc["enable_rtcm_logging"] = cur.enable_rtcm_logging;
+        has_s = true;
+    }
+    if (cur.enable_telemetry_logging != s_ref.enable_telemetry_logging) {
+        sdoc["enable_telemetry_logging"] = cur.enable_telemetry_logging;
+        has_s = true;
+    }
+    if (cur.enable_imu_logging != s_ref.enable_imu_logging) {
+        sdoc["enable_imu_logging"] = cur.enable_imu_logging;
+        has_s = true;
+    }
+    if (cur.enable_touch_logging != s_ref.enable_touch_logging) {
+        sdoc["enable_touch_logging"] = cur.enable_touch_logging;
+        has_s = true;
+    }
+    if (cur.auto_shutdown_battery_min != s_ref.auto_shutdown_battery_min) {
+        sdoc["auto_shutdown_battery_min"] = cur.auto_shutdown_battery_min;
+        has_s = true;
+    }
 
     if (cur.rec_active != s_ref.rec_active) {
         rdoc["rec_active"] = cur.rec_active;
@@ -228,7 +272,7 @@ void ble_bridge_poll_local_reflection(uint32_t now_ms)
         return;
     }
 
-    char s_buf[256];
+    char s_buf[512];
     char r_buf[224];
     const char *s_ptr = nullptr;
     const char *r_ptr = nullptr;

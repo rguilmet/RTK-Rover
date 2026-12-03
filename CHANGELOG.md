@@ -5,6 +5,11 @@ All notable changes to the **RTK Rover** project will be documented in this file
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.14.6] - 2026-12-03
+### Added
+- **FICP Logging & Auto-Off State Exposure ([`ble_bridge.cpp`](src/ble_bridge/ble_bridge.cpp), [`ble_bridge_rpc.cpp`](src/ble_bridge/ble_bridge_rpc.cpp)):**
+  - Exposed `enable_serial_logging`, `enable_nmea_logging`, `enable_rtcm_logging`, `enable_telemetry_logging`, `enable_imu_logging`, `enable_touch_logging`, and `auto_shutdown_battery_min` across FICP `STATE_SNAPSHOT`, `CONFIG_UPDATE` (starting/stopping active file loggers cleanly outside `settings_lock`), and `250 ms` `STATE_EVENT` local-UI reflection.
+
 ## [v0.14.5] - 2026-12-03
 ### Changed
 - **Tile 3 Surveying Compass Bezel & Recessed Bubble Well ([`ui_tile3_compass.c`](src/lvgl_port/ui_tile3_compass.c)):**
