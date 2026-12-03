@@ -5,6 +5,11 @@ All notable changes to the **RTK Rover** project will be documented in this file
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.14.5] - 2026-12-03
+### Changed
+- **Tile 3 Surveying Compass Bezel & Recessed Bubble Well ([`ui_tile3_compass.c`](src/lvgl_port/ui_tile3_compass.c)):**
+  - Upgraded the Tile 3 dial with an LVGL v9 `LV_EVENT_DRAW_MAIN` vector renderer matching the Android companion's precision surveying compass: outer metallic bezel, fixed 12 o'clock green lubber triangle, rotating 5/15/30-deg graduations, rotating `N`/`E`/`S`/`W` + `30..330` bezel labels, 8-point shaded compass rose star, and a recessed dark-emerald plumb well with 5-deg/2-deg rings, crosshairs, and a 3-layer specular plumb bubble (with delta-gated redraws and zero added DRAM0 framebuffers).
+
 ## [v0.14.4] - 2026-12-03
 ### Added
 - **0x81 Live Calibration Flags & `0x89` `tare_reset` RPC ([`ble_bridge.cpp`](src/ble_bridge/ble_bridge.cpp), [`ble_bridge_rpc.cpp`](src/ble_bridge/ble_bridge_rpc.cpp)):**
