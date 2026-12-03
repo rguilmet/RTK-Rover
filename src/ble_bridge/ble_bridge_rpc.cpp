@@ -642,114 +642,6 @@ static bool handle_radio_set_rate(const JsonDocument &doc,
     return true;
 }
 
-static bool handle_sensor_cal(const JsonDocument &doc,
-                              char *ack_json_out,
-                              size_t ack_json_sz,
-                              FicpErrCode_t *err_code_out,
-                              char *err_reason_out,
-                              size_t err_reason_sz)
-{
-    const char *act = doc["action"] | "";
-    if (strcasecmp(act, "tare") == 0 || strcasecmp(act, "tare_level") == 0) {
-        trigger_tare_pole_level();
-    } else if (strcasecmp(act, "tare_reset") == 0 || strcasecmp(act, "reset_tare") == 0) {
-        if (!settings_lock(50U)) {
-            return fail_rpc(err_code_out, err_reason_out, err_reason_sz,
-                            FICP_ERR_BUSY_LOCKED, "Settings lock timeout");
-        }
-        current_settings.pole_tilt_tare_pitch_deg = 0.0f;
-        current_settings.pole_tilt_tare_roll_deg  = 0.0f;
-        settings_unlock();
-        mark_settings_dirty();
-    } else if (strcasecmp(act, "mag_cal_start_or_finish") == 0 || strcasecmp(act, "mag_cal") == 0) {
-        trigger_mag_cal_start_or_finish();
-    } else if (strcasecmp(act, "mag_cal_cancel") == 0 || strcasecmp(act, "cancel") == 0) {
-        trigger_mag_cal_cancel();
-    } else {
-        return fail_rpc(err_code_out, err_reason_out, err_reason_sz,
-                        FICP_ERR_INVALID_PARAM, "Unknown sensor calibration action");
-    }
-    ble_bridge_mark_ui_dirty(false);
-    ble_bridge_sync_reflected_snapshot();
-    const bool has_tare = (fabsf(current_settings.pole_tilt_tare_pitch_deg) > 0.05f ||
-                           fabsf(current_settings.pole_tilt_tare_roll_deg)  > 0.05f);
-    if (ack_json_out && ack_json_sz > 0U) {
-        snprintf(ack_json_out, ack_json_sz,
-                 "{\"action\":\"%s\",\"mag_cal_active\":%s,\"level_tare_active\":%s}",
-                 act,
-                 rover_sensors_is_mag_cal_collecting() ? "true" : "false",
-                 has_tare ? "true" : "false");
-    }
-    return true;
-}
-
-static bool handle_pole_geom_set(const JsonDocument &doc,
-                                 char *ack_json_out,
-                                 size_t ack_json_sz,
-                                 FicpErrCode_t *err_code_out,
-                                 char *err_reason_out,
-                                 size_t err_reason_sz)
-{
-    if (!settings_lock(50U)) {
-        return fail_rpc(err_code_out, err_reason_out, err_reason_sz,
-                        FICP_ERR_BUSY_LOCKED, "Settings lock timeout");
-    }
-    bool changed = false;
-    if (doc["antenna_height_m"].is<float>() || doc["antenna_height_m"].is<double>()) {
-        float h = doc["antenna_height_m"].as<float>();
-        if (h >= 0.0f && h <= 5.0f) {
-            current_settings.antenna_height_m = h;
-            changed = true;
-        }
-    }
-    if (doc["antenna_spacing_m"].is<float>() || doc["antenna_spacing_m"].is<double>()) {
-        float s = doc["antenna_spacing_m"].as<float>();
-        if (s >= 0.2f && s <= 5.0f) {
-            current_settings.antenna_spacing_m = s;
-            changed = true;
-        }
-    }
-    if (doc["line_log_max_m"].is<float>() || doc["line_log_max_m"].is<double>()) {
-        float v = doc["line_log_max_m"].as<float>();
-        if (v >= 2.0f && v <= 200.0f) {
-            current_settings.line_log_max_m = v;
-            changed = true;
-        }
-    }
-    if (doc["line_audio_fade_m"].is<float>() || doc["line_audio_fade_m"].is<double>()) {
-        float v = doc["line_audio_fade_m"].as<float>();
-        if (v >= 1.0f && v <= 200.0f) {
-            current_settings.line_audio_fade_m = v;
-            changed = true;
-        }
-    }
-    if (doc["apply_lever_arm"].is<bool>()) {
-        current_settings.apply_lever_arm = doc["apply_lever_arm"].as<bool>();
-        changed = true;
-    }
-    if (doc["apply_lever_arm_on_calibrated_beam"].is<bool>()) {
-        current_settings.apply_lever_arm_on_calibrated_beam =
-            doc["apply_lever_arm_on_calibrated_beam"].as<bool>();
-        changed = true;
-    }
-    float out_h = current_settings.antenna_height_m;
-    float out_s = current_settings.antenna_spacing_m;
-    settings_unlock();
-
-    if (!changed) {
-        return fail_rpc(err_code_out, err_reason_out, err_reason_sz,
-                        FICP_ERR_INVALID_PARAM, "No valid pole geometry fields provided");
-    }
-    mark_settings_dirty();
-    ble_bridge_mark_ui_dirty(false);
-    ble_bridge_sync_reflected_snapshot();
-    if (ack_json_out && ack_json_sz > 0U) {
-        snprintf(ack_json_out, ack_json_sz,
-                 "{\"antenna_height_m\":%.3f,\"antenna_spacing_m\":%.3f}", out_h, out_s);
-    }
-    return true;
-}
-
 bool ble_bridge_ext_rpc_dispatch(uint8_t msg_id,
                                  uint16_t seq,
                                  uint8_t flags,
@@ -824,11 +716,11 @@ bool ble_bridge_ext_rpc_dispatch(uint8_t msg_id,
             return handle_radio_set_rate(doc, ack_json_out, ack_json_sz,
                                          err_code_out, err_reason_out, err_reason_sz);
         case FICP_MSG_ROVER_SENSOR_CAL:
-            return handle_sensor_cal(doc, ack_json_out, ack_json_sz,
-                                     err_code_out, err_reason_out, err_reason_sz);
+            return ble_bridge_handle_sensor_cal(doc, ack_json_out, ack_json_sz,
+                                                err_code_out, err_reason_out, err_reason_sz);
         case FICP_MSG_ROVER_POLE_GEOM_SET:
-            return handle_pole_geom_set(doc, ack_json_out, ack_json_sz,
-                                        err_code_out, err_reason_out, err_reason_sz);
+            return ble_bridge_handle_pole_geom_set(doc, ack_json_out, ack_json_sz,
+                                                   err_code_out, err_reason_out, err_reason_sz);
         default:
             return fail_rpc(err_code_out, err_reason_out, err_reason_sz,
                             FICP_ERR_UNSUPPORTED_MSG, "Unsupported Rover ext RPC");

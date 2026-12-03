@@ -2,6 +2,7 @@
 #define BLE_BRIDGE_INTERNAL_H
 
 #include "ble_bridge.h"
+#include <ArduinoJson.h>
 #include <Field_Instrument_Core.h>
 #include <stdbool.h>
 #include <stddef.h>
@@ -9,6 +10,24 @@
 
 void ble_bridge_mark_ui_dirty(bool refresh_wp_table);
 bool ble_bridge_get_telem_survey_snapshot(bool *survey_active_out, uint8_t *pct_out);
+
+bool ble_bridge_config_update_cb(JsonObjectConst settings_in,
+                                 JsonObject applied_out,
+                                 bool persist,
+                                 char *err_reason,
+                                 size_t err_reason_sz);
+bool ble_bridge_handle_sensor_cal(const JsonDocument &doc,
+                                    char *ack_json_out,
+                                    size_t ack_json_sz,
+                                    FicpErrCode_t *err_code_out,
+                                    char *err_reason_out,
+                                    size_t err_reason_sz);
+bool ble_bridge_handle_pole_geom_set(const JsonDocument &doc,
+                                     char *ack_json_out,
+                                     size_t ack_json_sz,
+                                     FicpErrCode_t *err_code_out,
+                                     char *err_reason_out,
+                                     size_t err_reason_sz);
 
 bool ble_bridge_ext_rpc_dispatch(uint8_t msg_id,
                                  uint16_t seq,

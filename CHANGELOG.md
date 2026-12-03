@@ -5,6 +5,13 @@ All notable changes to the **RTK Rover** project will be documented in this file
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.14.8] - 2026-12-03
+### Added
+- **Extended `0x81` Sensor & Pole-Tilt Telemetry (`89 B`, [`ble_bridge.cpp`](src/ble_bridge/ble_bridge.cpp), [`test_rover_core_math.py`](scripts/test_rover_core_math.py)):**
+  - Switched `0x81` pitch/roll telemetry fields (`beam_pitch_deg`/`beam_roll_deg`) to carry tared pole bubble tilt (`-pole_bubble_y_deg`, `pole_bubble_x_deg`) matching Rover Tile 3 under both `SEN0696` and `QMI8658` LCD fallback.
+  - Packed `ext_flags` (`out[47]` bits 1..5: `beam_baro_bias_valid`, `beam_10dof_valid`, `beam_10dof_bus`, `beam_gyro_foc_locked`, `mag_present`) plus `6` trailing bytes (`out[83..88]`: `mag_total_uT`, `mag_tare_offset_deg`, `beam_pressure_hpa`) while preserving full backwards compatibility with `83 B` headers.
+  - Extracted config-update and sensor/pole-geometry RPC handlers into [`ble_bridge_config.cpp`](src/ble_bridge/ble_bridge_config.cpp), keeping all `src/ble_bridge/` translation units `<= 800` lines.
+
 ## [v0.14.7] - 2026-12-03
 ### Added
 - **Tile 3 `TN`/`MN` Compass Reference Pill & `0x81` `ext_flags` ([`ui_tile3_compass.c`](src/lvgl_port/ui_tile3_compass.c), [`ble_bridge.cpp`](src/ble_bridge/ble_bridge.cpp)):**

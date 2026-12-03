@@ -13,7 +13,7 @@ import sys
 import unittest
 
 __filename__ = os.path.basename(__file__)
-__version__ = "v1.7.1"
+__version__ = "v1.7.2"
 
 ROVER_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 CORE_ROOT = os.path.abspath(os.path.join(ROVER_ROOT, "..", "libraries", "Field_Instrument_Core"))
@@ -449,7 +449,7 @@ class RoverCoreMathTests(unittest.TestCase):
             btext = fh.read()
         self.assertIn('"rtk_rover"', btext)
         self.assertIn('"RTK-Rover"', btext)
-        self.assertIn("kTelemLen = 83U", btext)
+        self.assertIn("kTelemLen = 89U", btext)
         self.assertIn("rover_is_storage_write_locked", btext)
 
         with open(os.path.join(ROVER_ROOT, "RTK_Rover.ino"), "r", encoding="utf-8") as fh:

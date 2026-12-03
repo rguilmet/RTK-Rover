@@ -65,6 +65,14 @@ typedef struct {
     bool          mag_cal_collecting;
     bool          mag_cal_valid;
     bool          mag_tn_valid;
+    bool          baro_bias_valid;
+    bool          beam_10dof_valid;
+    uint8_t       beam_10dof_bus;
+    bool          beam_gyro_foc_locked;
+    bool          mag_present;
+    float         mag_total_uT;
+    float         mag_tare_offset_deg;
+    float         beam_pressure_hpa;
     uint8_t       mag_cal_pct;
 } RoverBleTelemCache_t;
 
@@ -201,235 +209,6 @@ static void rover_ble_snapshot_cb(JsonObject settings_out, JsonObject runtime_ou
     }
 }
 
-static bool rover_ble_config_update_cb(JsonObjectConst settings_in,
-                                       JsonObject applied_out,
-                                       bool persist,
-                                       char *err_reason,
-                                       size_t err_reason_sz)
-{
-    bool changed = false;
-    bool req_rate = false;
-    float req_rate_kbps = 0.0f;
-    bool chg_bright = false;
-    uint8_t new_bright = 80U;
-    bool chg_vol = false;
-    uint8_t new_vol = 40U;
-    bool chg_serial = false;
-    bool new_serial = false;
-    bool chg_nmea = false;
-    bool new_nmea = false;
-    bool chg_rtcm = false;
-    bool new_rtcm = false;
-    bool chg_auto_off = false;
-
-    if (!settings_lock(200U)) {
-        snprintf(err_reason, err_reason_sz, "Settings lock timeout");
-        return false;
-    }
-
-    if (settings_in["antenna_height_m"].is<float>()) {
-        float v = settings_in["antenna_height_m"].as<float>();
-        if (isfinite(v) && v >= 0.2f && v <= 5.0f) {
-            current_settings.antenna_height_m = v;
-            applied_out["antenna_height_m"] = v;
-            changed = true;
-        }
-    }
-    if (settings_in["antenna_spacing_m"].is<float>()) {
-        float v = settings_in["antenna_spacing_m"].as<float>();
-        if (isfinite(v) && v >= 0.2f && v <= 3.0f) {
-            current_settings.antenna_spacing_m = v;
-            applied_out["antenna_spacing_m"] = v;
-            changed = true;
-        }
-    }
-    if (settings_in["apply_lever_arm"].is<bool>()) {
-        current_settings.apply_lever_arm = settings_in["apply_lever_arm"].as<bool>();
-        applied_out["apply_lever_arm"] = current_settings.apply_lever_arm;
-        changed = true;
-    }
-    if (settings_in["apply_lever_arm_on_calibrated_beam"].is<bool>()) {
-        current_settings.apply_lever_arm_on_calibrated_beam =
-            settings_in["apply_lever_arm_on_calibrated_beam"].as<bool>();
-        applied_out["apply_lever_arm_on_calibrated_beam"] =
-            current_settings.apply_lever_arm_on_calibrated_beam;
-        changed = true;
-    }
-    if (settings_in["use_imperial_units"].is<bool>()) {
-        current_settings.use_imperial_units = settings_in["use_imperial_units"].as<bool>();
-        applied_out["use_imperial_units"] = current_settings.use_imperial_units;
-        changed = true;
-    }
-    if (settings_in["brightness"].is<int>()) {
-        int b = settings_in["brightness"].as<int>();
-        if (b < 10) b = 10;
-        if (b > 100) b = 100;
-        new_bright = (uint8_t)b;
-        chg_bright = true;
-        applied_out["brightness"] = new_bright;
-        changed = true;
-    }
-    if (settings_in["volume"].is<int>()) {
-        int v = settings_in["volume"].as<int>();
-        if (v < 0) v = 0;
-        if (v > 100) v = 100;
-        new_vol = (uint8_t)v;
-        chg_vol = true;
-        applied_out["volume"] = new_vol;
-        changed = true;
-    }
-    if (settings_in["audio_nav_mode"].is<int>()) {
-        int m = settings_in["audio_nav_mode"].as<int>();
-        if (m >= AUDIO_NAV_BEEPS && m <= AUDIO_NAV_MUTE) {
-            current_settings.audio_nav_mode = (uint8_t)m;
-            applied_out["audio_nav_mode"] = current_settings.audio_nav_mode;
-            changed = true;
-        }
-    }
-    if (settings_in["survey_avg_seconds"].is<int>()) {
-        int s = settings_in["survey_avg_seconds"].as<int>();
-        if (s == 1 || s == 5 || s == 10 || s == 30) {
-            current_settings.survey_avg_seconds = (uint8_t)s;
-            applied_out["survey_avg_seconds"] = current_settings.survey_avg_seconds;
-            changed = true;
-        }
-    }
-    if (settings_in["survey_max_tilt_deg"].is<float>()) {
-        float t = settings_in["survey_max_tilt_deg"].as<float>();
-        if (isfinite(t) && t >= 0.0f && t <= 15.0f) {
-            current_settings.survey_max_tilt_deg = t;
-            applied_out["survey_max_tilt_deg"] = t;
-            changed = true;
-        }
-    }
-    if (settings_in["line_log_max_m"].is<float>()) {
-        float l = settings_in["line_log_max_m"].as<float>();
-        if (isfinite(l) && l >= 2.0f && l <= 500.0f) {
-            current_settings.line_log_max_m = l;
-            applied_out["line_log_max_m"] = l;
-            changed = true;
-        }
-    }
-    if (settings_in["line_audio_fade_m"].is<float>()) {
-        float f = settings_in["line_audio_fade_m"].as<float>();
-        if (isfinite(f) && f >= 0.0f && f <= 200.0f) {
-            current_settings.line_audio_fade_m = f;
-            applied_out["line_audio_fade_m"] = f;
-            changed = true;
-        }
-    }
-    if (settings_in["rtcm_source_mode"].is<const char *>()) {
-        const char *m = settings_in["rtcm_source_mode"].as<const char *>();
-        if (rtcm_arbiter_set_mode_from_str(m)) {
-            applied_out["rtcm_source_mode"] = current_settings.rtcm_source_mode;
-            changed = true;
-        }
-    }
-    if (settings_in["lora_air_rate_bps"].is<uint32_t>()) {
-        uint32_t bps = settings_in["lora_air_rate_bps"].as<uint32_t>();
-        if (bps == 4800U || bps == 9600U || bps == 19200U) {
-            req_rate      = true;
-            req_rate_kbps = (float)bps / 1000.0f;
-            applied_out["lora_air_rate_bps"] = bps;
-            changed = true;
-        }
-    }
-    if (settings_in["enable_serial_logging"].is<bool>()) {
-        bool v = settings_in["enable_serial_logging"].as<bool>();
-        current_settings.enable_serial_logging = v;
-        applied_out["enable_serial_logging"] = v;
-        chg_serial = true;
-        new_serial = v;
-        changed = true;
-    }
-    if (settings_in["enable_nmea_logging"].is<bool>()) {
-        bool v = settings_in["enable_nmea_logging"].as<bool>();
-        current_settings.enable_nmea_logging = v;
-        applied_out["enable_nmea_logging"] = v;
-        chg_nmea = true;
-        new_nmea = v;
-        changed = true;
-    }
-    if (settings_in["enable_rtcm_logging"].is<bool>()) {
-        bool v = settings_in["enable_rtcm_logging"].as<bool>();
-        current_settings.enable_rtcm_logging = v;
-        applied_out["enable_rtcm_logging"] = v;
-        chg_rtcm = true;
-        new_rtcm = v;
-        changed = true;
-    }
-    if (settings_in["enable_telemetry_logging"].is<bool>()) {
-        current_settings.enable_telemetry_logging = settings_in["enable_telemetry_logging"].as<bool>();
-        applied_out["enable_telemetry_logging"] = current_settings.enable_telemetry_logging;
-        changed = true;
-    }
-    if (settings_in["enable_imu_logging"].is<bool>()) {
-        current_settings.enable_imu_logging = settings_in["enable_imu_logging"].as<bool>();
-        applied_out["enable_imu_logging"] = current_settings.enable_imu_logging;
-        changed = true;
-    }
-    if (settings_in["enable_touch_logging"].is<bool>()) {
-        current_settings.enable_touch_logging = settings_in["enable_touch_logging"].as<bool>();
-        applied_out["enable_touch_logging"] = current_settings.enable_touch_logging;
-        changed = true;
-    }
-    if (settings_in["auto_shutdown_battery_min"].is<int>()) {
-        int m = settings_in["auto_shutdown_battery_min"].as<int>();
-        if (m == 0 || m == 5 || m == 15 || m == 30) {
-            current_settings.auto_shutdown_battery_min = (uint8_t)m;
-            applied_out["auto_shutdown_battery_min"] = current_settings.auto_shutdown_battery_min;
-            chg_auto_off = true;
-            changed = true;
-        }
-    }
-    settings_unlock();
-
-    if (chg_serial) {
-        if (new_serial) serial_logger_start();
-        else            serial_logger_stop();
-    }
-    if (chg_nmea) {
-        if (new_nmea) nmea_logger_start();
-        else          nmea_logger_stop();
-    }
-    if (chg_rtcm) {
-        if (new_rtcm) rtcm_logger_start();
-        else          rtcm_logger_stop();
-    }
-    if (chg_auto_off) {
-        rover_note_user_activity();
-    }
-
-    if (chg_bright) {
-        if (s_slave_dimmed) {
-            current_settings.brightness = new_bright;
-        } else {
-            set_rover_brightness(new_bright);
-        }
-    }
-    if (chg_vol) {
-        set_rover_volume(new_vol);
-        if (s_slave_dimmed && fic_ble_companion_is_active()) {
-            // Preserve slave audio mute unless follow mode was active
-        }
-    }
-    if (req_rate) {
-        (void)e220_request_air_rate_switch(req_rate_kbps);
-    }
-
-    if (!changed) {
-        snprintf(err_reason, err_reason_sz, "No valid mirrored keys in update");
-        return false;
-    }
-
-    if (persist) {
-        mark_settings_dirty();
-    }
-    ble_bridge_sync_reflected_snapshot();
-    s_ui_dirty = true;
-    return true;
-}
-
 static void rover_ble_control_mode_cb(FicControlMode_t mode,
                                       uint8_t backlight_pct,
                                       FicLocalAudioMode_t local_audio,
@@ -462,7 +241,7 @@ static void rover_ble_stream_rx_cb(const uint8_t *data, size_t len)
 
 static size_t rover_ble_telem_pack_cb(uint8_t *out, size_t max_len, uint8_t *msg_id_out)
 {
-    static const size_t kTelemLen = 83U;
+    static const size_t kTelemLen = 89U;
     if (!out || max_len < kTelemLen) {
         return 0U;
     }
@@ -520,7 +299,12 @@ static size_t rover_ble_telem_pack_cb(uint8_t *out, size_t max_len, uint8_t *msg
     write_i32_le(&out[42], (int32_t)llroundf(t.baro_rel_m * 1000.0f));
     out[46] = t.mag_cal_pct;
     uint8_t ext_flags = 0U;
-    if (t.mag_tn_valid) ext_flags |= (1U << 0);
+    if (t.mag_tn_valid)         ext_flags |= (1U << 0);
+    if (t.baro_bias_valid)      ext_flags |= (1U << 1);
+    if (t.beam_10dof_valid)     ext_flags |= (1U << 2);
+    if (t.beam_10dof_bus == 1U) ext_flags |= (1U << 3);
+    if (t.beam_gyro_foc_locked) ext_flags |= (1U << 4);
+    if (t.mag_present)          ext_flags |= (1U << 5);
     out[47] = ext_flags;
     out[48] = (uint8_t)t.fix_type;
     out[49] = (uint8_t)t.slave_fix_type;
@@ -547,6 +331,9 @@ static size_t rover_ble_telem_pack_cb(uint8_t *out, size_t max_len, uint8_t *msg
     write_u16_le(&out[79], (t.active_wp_idx >= 0) ? (uint16_t)t.active_wp_idx : 0xFFFFU);
     out[81] = t.survey_pct;
     out[82] = sd_flags;
+    write_u16_le(&out[83], (uint16_t)lroundf(fminf(fmaxf(t.mag_total_uT * 10.0f, 0.0f), 65535.0f)));
+    write_i16_le(&out[85], (int16_t)lroundf(fminf(fmaxf(t.mag_tare_offset_deg * 10.0f, -32768.0f), 32767.0f)));
+    write_u16_le(&out[87], (uint16_t)lroundf(fminf(fmaxf(t.beam_pressure_hpa * 10.0f, 0.0f), 65535.0f)));
     return kTelemLen;
 }
 
@@ -626,7 +413,7 @@ extern "C" void ble_bridge_init(void)
     cfg.fallback_fs        = &FFat;
     cfg.fs_mux             = fs_mux;
     cfg.snapshot_cb        = rover_ble_snapshot_cb;
-    cfg.config_update_cb   = rover_ble_config_update_cb;
+    cfg.config_update_cb   = ble_bridge_config_update_cb;
     cfg.control_mode_cb    = rover_ble_control_mode_cb;
     cfg.ext_rpc_cb         = rover_ble_ext_rpc_cb;
     cfg.stream_rx_cb       = rover_ble_stream_rx_cb;
@@ -727,8 +514,8 @@ extern "C" void ble_bridge_feed_state(const RoverUIData_t *state)
     s_telem.true_hdg_deg      = state->true_heading_deg;
     s_telem.bl_len_m          = state->baseline_length_m;
     s_telem.bl_pitch_deg      = state->baseline_pitch_deg;
-    s_telem.beam_pitch_deg    = state->beam_pitch_deg;
-    s_telem.beam_roll_deg     = state->beam_roll_deg;
+    s_telem.beam_pitch_deg    = -state->pole_bubble_y_deg;
+    s_telem.beam_roll_deg     = state->pole_bubble_x_deg;
     s_telem.mag_anomaly       = state->mag_anomaly;
     s_telem.lever_arm_applied = state->lever_arm_applied;
     s_telem.h_acc_m           = state->h_acc_m;
@@ -744,6 +531,14 @@ extern "C" void ble_bridge_feed_state(const RoverUIData_t *state)
     s_telem.mag_cal_collecting = (state->mag_cal_status == MAG_CAL_COLLECTING);
     s_telem.mag_cal_valid      = state->mag_ellipsoid_cal_valid;
     s_telem.mag_tn_valid       = state->mag_cal_valid;
+    s_telem.baro_bias_valid    = state->beam_baro_bias_valid;
+    s_telem.beam_10dof_valid   = state->beam_10dof_valid;
+    s_telem.beam_10dof_bus     = state->beam_10dof_bus;
+    s_telem.beam_gyro_foc_locked = state->beam_gyro_foc_locked;
+    s_telem.mag_present        = state->mag_present;
+    s_telem.mag_total_uT       = state->mag_total_uT;
+    s_telem.mag_tare_offset_deg = state->mag_tare_offset_deg;
+    s_telem.beam_pressure_hpa  = state->beam_pressure_hpa;
     s_telem.mag_cal_pct        = state->mag_cal_progress_pct;
     portEXIT_CRITICAL(&s_telem_mux);
 }
