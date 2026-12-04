@@ -5,6 +5,10 @@ All notable changes to the **RTK Rover** project will be documented in this file
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.14.11] - 2026-12-04
+### Fixed
+- **SEN0696 AHRS Convergence & Walk/Turn Drift Fix (`Field_Instrument_Core >= v1.2.8`):** Synced `fic_ahrs_9dof` default tuning (`beta = 0.15f`, `accel_gate_g = 0.22f`, `gyro_gate_dps = 90.0f`) so gravity fusion remains active during walking footsteps, turns, and tilts instead of gating out (`Gat: 1`) and drifting `P/R`.
+
 ## [v0.14.10] - 2026-12-04
 ### Fixed & Added
 - **Uniform `400 kHz` `I2C0` & `QMI8658` Single-Transaction Reads (`Field_Instrument_Core >= v1.2.7`):** Restored uniform `400 kHz` clocking across all `I2C0` slaves (eliminating ESP32-S3 mixed-speed bus switching) while retaining `62.5 Hz` `QMI8658` ODR and `2 Hz` Core 1 polling.
