@@ -598,45 +598,52 @@ extern "C" void nav_heading_beam_update(const NavHeadingSensorInput_t *in,
             }
         }
 
+        static uint32_t s_tare_lock_since_ms = 0;
+        static uint32_t s_tare_relock_since_ms = 0;
+        bool level_quiet = (in->pole_tilt_deg < 5.0f && fabsf(in->yaw_rate_cw_dps) < 5.0f);
         if (in->dual_antenna_valid && in->dual_antenna_fixed &&
             plausible_earth && !mag_spike && in->pole_tilt_deg < 15.0f) {
             float measured_offset = wrap_angle_180(in->dual_heading_deg - in->raw_mag_heading_deg);
+            float err_deg = current_settings.mag_cal_valid
+                ? wrap_angle_180(measured_offset - current_settings.mag_true_north_offset_deg) : 0.0f;
+            bool do_lock = false;
             if (!current_settings.mag_cal_valid) {
-                current_settings.mag_true_north_offset_deg = measured_offset;
-                current_settings.mag_field_ref_uT          = in->mag_total_uT;
+                s_tare_relock_since_ms = 0;
+                if (level_quiet && !raw_anom) {
+                    if (s_tare_lock_since_ms == 0U) s_tare_lock_since_ms = (in->now_ms ? in->now_ms : 1U);
+                    do_lock = ((in->now_ms - s_tare_lock_since_ms) >= 1500U);
+                } else { s_tare_lock_since_ms = 0; }
+            } else if (fabsf(err_deg) < 15.0f && !raw_anom) {
+                s_tare_lock_since_ms = 0; s_tare_relock_since_ms = 0;
+                current_settings.mag_true_north_offset_deg =
+                    wrap_angle_180(current_settings.mag_true_north_offset_deg + 0.05f * err_deg);
+                current_settings.mag_field_ref_uT = 0.95f * current_settings.mag_field_ref_uT + 0.05f * in->mag_total_uT;
                 if (in->has_bz_world) {
-                    current_settings.mag_bz_ref_uT = in->mag_bz_world_uT;
+                    current_settings.mag_bz_ref_uT = (fabsf(current_settings.mag_bz_ref_uT) < 1.0f)
+                        ? in->mag_bz_world_uT : (0.95f * current_settings.mag_bz_ref_uT + 0.05f * in->mag_bz_world_uT);
                 }
+                if (fabsf(wrap_angle_180(current_settings.mag_true_north_offset_deg - s_last_saved_tare)) >= 0.5f &&
+                    (in->now_ms - s_last_tare_save_ms >= 60000U)) {
+                    s_last_saved_tare = current_settings.mag_true_north_offset_deg;
+                    s_last_tare_save_ms = in->now_ms;
+                    mark_settings_dirty();
+                }
+            } else if (fabsf(err_deg) >= 15.0f && level_quiet && !bz_spike) {
+                s_tare_lock_since_ms = 0;
+                if (s_tare_relock_since_ms == 0U) s_tare_relock_since_ms = (in->now_ms ? in->now_ms : 1U);
+                do_lock = ((in->now_ms - s_tare_relock_since_ms) >= 3000U);
+            } else { s_tare_lock_since_ms = 0; s_tare_relock_since_ms = 0; }
+            if (do_lock) {
+                current_settings.mag_true_north_offset_deg = measured_offset;
+                current_settings.mag_field_ref_uT = in->mag_total_uT;
+                if (in->has_bz_world) current_settings.mag_bz_ref_uT = in->mag_bz_world_uT;
                 current_settings.mag_cal_valid = true;
-                s_last_saved_tare              = measured_offset;
-                s_last_tare_save_ms            = in->now_ms;
+                s_last_saved_tare = measured_offset;
+                s_last_tare_save_ms = in->now_ms;
+                s_tare_lock_since_ms = 0; s_tare_relock_since_ms = 0;
                 mark_settings_dirty();
-            } else {
-                float err_deg = wrap_angle_180(measured_offset - current_settings.mag_true_north_offset_deg);
-                // Reject sudden magnetic spikes (>15 deg jump in a single epoch) during auto-tare
-                if (fabsf(err_deg) < 15.0f && !raw_anom) {
-                    current_settings.mag_true_north_offset_deg =
-                        wrap_angle_180(current_settings.mag_true_north_offset_deg + 0.05f * err_deg);
-                    current_settings.mag_field_ref_uT =
-                        0.95f * current_settings.mag_field_ref_uT + 0.05f * in->mag_total_uT;
-                    if (in->has_bz_world) {
-                        if (fabsf(current_settings.mag_bz_ref_uT) < 1.0f) {
-                            current_settings.mag_bz_ref_uT = in->mag_bz_world_uT;
-                        } else {
-                            current_settings.mag_bz_ref_uT =
-                                0.95f * current_settings.mag_bz_ref_uT + 0.05f * in->mag_bz_world_uT;
-                        }
-                    }
-
-                    if (fabsf(wrap_angle_180(current_settings.mag_true_north_offset_deg - s_last_saved_tare)) >= 0.5f &&
-                        (in->now_ms - s_last_tare_save_ms >= 60000U)) {
-                        s_last_saved_tare   = current_settings.mag_true_north_offset_deg;
-                        s_last_tare_save_ms = in->now_ms;
-                        mark_settings_dirty();
-                    }
-                }
             }
-        }
+        } else { s_tare_lock_since_ms = 0; s_tare_relock_since_ms = 0; }
 
         mag_true_hdg = wrap_angle_360(in->raw_mag_heading_deg + current_settings.mag_true_north_offset_deg);
     } else {

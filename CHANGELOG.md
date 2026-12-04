@@ -5,6 +5,12 @@ All notable changes to the **RTK Rover** project will be documented in this file
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.14.10] - 2026-12-04
+### Fixed & Added
+- **Uniform `400 kHz` `I2C0` & `QMI8658` Single-Transaction Reads (`Field_Instrument_Core >= v1.2.7`):** Restored uniform `400 kHz` clocking across all `I2C0` slaves (eliminating ESP32-S3 mixed-speed bus switching) while retaining `62.5 Hz` `QMI8658` ODR and `2 Hz` Core 1 polling.
+- **`[10DOF RAW]` Axis/Orientation Diagnostic Logging ([`rover_sensors.cpp`](src/rover_sensors/rover_sensors.cpp)):** Added `1 Hz` `[10DOF RAW]` output (raw `SEN0696` `Acc`/`Gyr`/`Mag`, calibrated `Mag`, and `accel_gated`) gated behind `current_settings.enable_imu_logging` for bench display-vs.-beam plane alignment verification.
+- **Level-Gated True-North Tare Lock & Re-Lock ([`nav_engine.cpp`](src/nav_engine/nav_engine.cpp)):** Required `>= 1.5 s` of level (`pole_tilt_deg < 5.0 deg`), low-yaw-rate (`|yaw_rate| < 5 deg/s`), clean `HDG_FIX` before initial `mag_cal_valid = true` lock (preventing single-epoch tilted tare locks after `CAL MAG`), and added a `>= 3.0 s` sustained-error (`>= 15 deg`) level/quiet re-lock path.
+
 ## [v0.14.9] - 2026-12-04
 ### Fixed & Improved
 - **`2 Hz` Continuous `QMI8658` Polling (`Field_Instrument_Core >= v1.2.6`, [`rover_sensors.cpp`](src/rover_sensors/rover_sensors.cpp)):**

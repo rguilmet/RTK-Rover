@@ -748,6 +748,14 @@ extern "C" void rover_sensors_apply_to_ui_state(uint32_t now_ms, RoverUIData_t *
                       s_beam_ahrs_out.gyro_foc_locked ? "OK" : "WAIT",
                       s_beam_state.pressure_hpa,
                       g1_extra);
+        if (current_settings.enable_imu_logging) {
+            Serial.printf("[10DOF RAW] Acc:%+.2f,%+.2f,%+.2f Gyr:%+.1f,%+.1f,%+.1f Mag:%+.1f,%+.1f,%+.1f Cal:%+.1f,%+.1f,%+.1f Gat:%d\n",
+                          s_beam_state.accel_g[0], s_beam_state.accel_g[1], s_beam_state.accel_g[2],
+                          s_beam_state.gyro_dps[0], s_beam_state.gyro_dps[1], s_beam_state.gyro_dps[2],
+                          s_beam_state.mag_ut[0], s_beam_state.mag_ut[1], s_beam_state.mag_ut[2],
+                          s_beam_ahrs_out.mag_cal_uT[0], s_beam_ahrs_out.mag_cal_uT[1], s_beam_ahrs_out.mag_cal_uT[2],
+                          s_beam_ahrs_out.accel_gated ? 1 : 0);
+        }
     }
 
     if (fic_sen0696_is_present(&s_beam_ctx) && s_beam_state.press_valid) {
