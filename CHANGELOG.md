@@ -5,6 +5,11 @@ All notable changes to the **RTK Rover** project will be documented in this file
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.14.12] - 2026-12-04
+### Improved
+- **`0.25 s` Liquid-Damped `SEN0696` Plumb Bubble & Balanced `beta = 0.10` (`Field_Instrument_Core >= v1.2.9`, [`rover_sensors.cpp`](src/rover_sensors/rover_sensors.cpp)):**
+  - Added a `0.25 s` exponential low-pass filter (`s_beam_bubble_x_ema` / `s_beam_bubble_y_ema`, snapped immediately on `TARE` / init) on the `SEN0696` pole bubble output (Tile 3 LCD, `0x81` BLE Mobile telemetry, and pin tilt capture) while keeping raw zero-lag `s_beam_ahrs_out` for compass tilt compensation, paired with `beta = 0.10f` in `Field_Instrument_Core v1.2.9`.
+
 ## [v0.14.11] - 2026-12-04
 ### Fixed
 - **SEN0696 AHRS Convergence & Walk/Turn Drift Fix (`Field_Instrument_Core >= v1.2.8`):** Synced `fic_ahrs_9dof` default tuning (`beta = 0.15f`, `accel_gate_g = 0.22f`, `gyro_gate_dps = 90.0f`) so gravity fusion remains active during walking footsteps, turns, and tilts instead of gating out (`Gat: 1`) and drifting `P/R`.

@@ -40,6 +40,8 @@ static portMUX_TYPE      s_imu_snapshot_mux     = portMUX_INITIALIZER_UNLOCKED;
 static float             s_snapshot_bubble_x    = 0.0f;
 static float             s_snapshot_bubble_y    = 0.0f;
 static float             s_snapshot_pole_tilt   = 0.0f;
+static float             s_beam_bubble_x_ema    = 0.0f, s_beam_bubble_y_ema = 0.0f;
+static bool              s_beam_bubble_ema_init = false;
 
 static FicMmc5983maData_t s_cached_mag           = {};
 static sen0696_state_t   s_beam_state           = {};
@@ -545,10 +547,17 @@ extern "C" void rover_sensors_poll_core1(uint32_t now_ms)
                     // Negate positive-up beam pitch for screen bubble Y so tipping up moves bubble UP (matching QMI8658)
                     float bx = s_beam_ahrs_out.roll_deg   - current_settings.pole_tilt_tare_roll_deg;
                     float by = -s_beam_ahrs_out.pitch_deg - current_settings.pole_tilt_tare_pitch_deg;
-                    float tilt = sqrtf(bx * bx + by * by);
+                    float a = 1.0f - expf(-dt_ahrs / 0.25f);
+                    if (!s_beam_bubble_ema_init) {
+                        s_beam_bubble_x_ema = bx; s_beam_bubble_y_ema = by; s_beam_bubble_ema_init = true;
+                    } else {
+                        s_beam_bubble_x_ema += a * (bx - s_beam_bubble_x_ema);
+                        s_beam_bubble_y_ema += a * (by - s_beam_bubble_y_ema);
+                    }
+                    float tilt = sqrtf(s_beam_bubble_x_ema * s_beam_bubble_x_ema + s_beam_bubble_y_ema * s_beam_bubble_y_ema);
                     portENTER_CRITICAL(&s_imu_snapshot_mux);
-                    s_snapshot_bubble_x  = bx;
-                    s_snapshot_bubble_y  = by;
+                    s_snapshot_bubble_x  = s_beam_bubble_x_ema;
+                    s_snapshot_bubble_y  = s_beam_bubble_y_ema;
                     s_snapshot_pole_tilt = tilt;
                     portEXIT_CRITICAL(&s_imu_snapshot_mux);
                 }
@@ -585,6 +594,7 @@ extern "C" void rover_sensors_poll_core1(uint32_t now_ms)
 
     if (pending_tare_level) {
         pending_tare_level = false;
+        s_beam_bubble_ema_init = false;
         if (s_beam_10dof_active) {
             current_settings.pole_tilt_tare_pitch_deg = -s_beam_ahrs_out.pitch_deg;
             current_settings.pole_tilt_tare_roll_deg  = s_beam_ahrs_out.roll_deg;
@@ -642,8 +652,8 @@ extern "C" void rover_sensors_apply_to_ui_state(uint32_t now_ms, RoverUIData_t *
     hdg_in.um982_baseline_pitch_deg = ui_state->baseline_pitch_deg;
 
     if (s_beam_10dof_active) {
-        ui_state->pole_bubble_x_deg   = s_beam_ahrs_out.roll_deg   - current_settings.pole_tilt_tare_roll_deg;
-        ui_state->pole_bubble_y_deg   = -s_beam_ahrs_out.pitch_deg - current_settings.pole_tilt_tare_pitch_deg;
+        ui_state->pole_bubble_x_deg   = s_beam_bubble_x_ema;
+        ui_state->pole_bubble_y_deg   = s_beam_bubble_y_ema;
         ui_state->mag_present         = true;
         ui_state->mag_uT[0]           = s_beam_ahrs_out.mag_cal_uT[0];
         ui_state->mag_uT[1]           = s_beam_ahrs_out.mag_cal_uT[1];
@@ -726,8 +736,7 @@ extern "C" void rover_sensors_apply_to_ui_state(uint32_t now_ms, RoverUIData_t *
             float dh = ui_state->mag_heading_deg - ui_state->true_heading_deg;
             while (dh > 180.0f)  dh -= 360.0f;
             while (dh < -180.0f) dh += 360.0f;
-            float bp_tare = (isfinite(current_settings.beam_pitch_tare_deg) &&
-                             fabsf(current_settings.beam_pitch_tare_deg) < 45.0f)
+            float bp_tare = (isfinite(current_settings.beam_pitch_tare_deg) && fabsf(current_settings.beam_pitch_tare_deg) < 45.0f)
                             ? current_settings.beam_pitch_tare_deg : 0.0f;
             float dp = (s_beam_ahrs_out.pitch_deg - bp_tare) - ui_state->baseline_pitch_deg;
             snprintf(g1_extra, sizeof(g1_extra), " | dH:%+.1f dP:%+.1f | I2C:%lu/%lu",
@@ -737,24 +746,15 @@ extern "C" void rover_sensors_apply_to_ui_state(uint32_t now_ms, RoverUIData_t *
                      (unsigned long)ui_state->i2c0_err_count, (unsigned long)ui_state->i2c1_err_count);
         }
         Serial.printf("[10DOF I2C%u] P/R:%+.1f/%+.1f deg | |B|:%.1fuT | Hdg:%.1f[%s] Mag:%.1f%s | FOC:%s | P:%.2fhPa%s\n",
-                      (unsigned)fic_sen0696_get_i2c_bus(&s_beam_ctx),
-                      s_beam_ahrs_out.pitch_deg,
-                      s_beam_ahrs_out.roll_deg,
+                      (unsigned)fic_sen0696_get_i2c_bus(&s_beam_ctx), s_beam_ahrs_out.pitch_deg, s_beam_ahrs_out.roll_deg,
                       s_beam_ahrs_out.mag_cal_valid ? s_beam_ahrs_out.mag_norm_uT : s_beam_state.mag_norm_ut,
-                      ui_state->heading_valid ? ui_state->true_heading_deg : 0.0f,
-                      src_tag,
-                      ui_state->mag_heading_deg,
-                      ui_state->mag_anomaly ? " ANOM" : "",
-                      s_beam_ahrs_out.gyro_foc_locked ? "OK" : "WAIT",
-                      s_beam_state.pressure_hpa,
-                      g1_extra);
+                      ui_state->heading_valid ? ui_state->true_heading_deg : 0.0f, src_tag,
+                      ui_state->mag_heading_deg, ui_state->mag_anomaly ? " ANOM" : "",
+                      s_beam_ahrs_out.gyro_foc_locked ? "OK" : "WAIT", s_beam_state.pressure_hpa, g1_extra);
         if (current_settings.enable_imu_logging) {
             Serial.printf("[10DOF RAW] Acc:%+.2f,%+.2f,%+.2f Gyr:%+.1f,%+.1f,%+.1f Mag:%+.1f,%+.1f,%+.1f Cal:%+.1f,%+.1f,%+.1f Gat:%d\n",
-                          s_beam_state.accel_g[0], s_beam_state.accel_g[1], s_beam_state.accel_g[2],
-                          s_beam_state.gyro_dps[0], s_beam_state.gyro_dps[1], s_beam_state.gyro_dps[2],
-                          s_beam_state.mag_ut[0], s_beam_state.mag_ut[1], s_beam_state.mag_ut[2],
-                          s_beam_ahrs_out.mag_cal_uT[0], s_beam_ahrs_out.mag_cal_uT[1], s_beam_ahrs_out.mag_cal_uT[2],
-                          s_beam_ahrs_out.accel_gated ? 1 : 0);
+                          s_beam_state.accel_g[0], s_beam_state.accel_g[1], s_beam_state.accel_g[2], s_beam_state.gyro_dps[0], s_beam_state.gyro_dps[1], s_beam_state.gyro_dps[2],
+                          s_beam_state.mag_ut[0], s_beam_state.mag_ut[1], s_beam_state.mag_ut[2], s_beam_ahrs_out.mag_cal_uT[0], s_beam_ahrs_out.mag_cal_uT[1], s_beam_ahrs_out.mag_cal_uT[2], s_beam_ahrs_out.accel_gated ? 1 : 0);
         }
     }
 
