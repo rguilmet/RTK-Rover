@@ -3,7 +3,7 @@
 #include "../settings_manager/settings_manager.h"
 #include <Field_Instrument_Core.h>
 
-#define NMEA_RING_BUF_SIZE 8192U
+#define NMEA_RING_BUF_SIZE 32768U
 
 extern SemaphoreHandle_t fs_mux;
 

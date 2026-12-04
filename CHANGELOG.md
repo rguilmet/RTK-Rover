@@ -5,6 +5,13 @@ All notable changes to the **RTK Rover** project will be documented in this file
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.14.15] - 2026-12-04
+### Fixed & Improved
+- **QMI8658C `I2C0` Stall Elimination (`Field_Instrument_Core >= v1.2.11`, [`rover_sensors.cpp`](src/rover_sensors/rover_sensors.cpp)):**
+  - Synced `Field_Instrument_Core v1.2.11` (`CTRL7 = 0x83` `syncSmpl` shadow-lock, `CTRL_CMD_AHB_CLOCK_GATING (0x12)` via `CAL1_L = 0x01`, `STATUSINT` + `20 us` `data_read_delay` + atomic `0x35..0x40` burst read, and `31.25 Hz` / `29.375 Hz` 6-DOF ODR) while keeping `I2C0` uniformly at `400 kHz`.
+  - Tuned `QMI8658` polling period when `SEN0696` (`I2C1`) is online to `1000 ms` (`1 Hz`, matching `[IMU POSE]` logging while keeping `10 Hz` fallback when `SEN0696` is absent).
+- **`32 KB` PSRAM NMEA Logger Ring ([`nmea_logger.cpp`](src/storage/nmea_logger.cpp)):** Increased `NMEA_RING_BUF_SIZE` from `8192` to `32768` bytes in Octal PSRAM (`0 B` static `DRAM0`) to eliminate SD flush burst drops.
+
 ## [v0.14.14] - 2026-12-04
 ### Fixed
 - **I2C Bus-Reinit Handle Use-After-Free & Wi-Fi Portal Download Hardening (`Field_Instrument_Core >= v1.2.10`):**
