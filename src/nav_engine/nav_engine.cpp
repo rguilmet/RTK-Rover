@@ -587,6 +587,18 @@ extern "C" void nav_heading_beam_update(const NavHeadingSensorInput_t *in,
 
         // Continuous True-North Auto-Calibration whenever UM982 has Integer Dual-Antenna HDG FIX
         if (in->dual_antenna_valid && in->dual_antenna_fixed &&
+            in->pole_tilt_deg < 15.0f && in->is_beam_10dof &&
+            fabsf(in->um982_baseline_pitch_deg) < 25.0f) {
+            float pitch_err = in->beam_pitch_deg - in->um982_baseline_pitch_deg;
+            if (!current_settings.mag_cal_valid && fabsf(current_settings.beam_pitch_tare_deg) < 0.01f) {
+                current_settings.beam_pitch_tare_deg = pitch_err;
+            } else {
+                current_settings.beam_pitch_tare_deg =
+                    0.95f * current_settings.beam_pitch_tare_deg + 0.05f * pitch_err;
+            }
+        }
+
+        if (in->dual_antenna_valid && in->dual_antenna_fixed &&
             plausible_earth && !mag_spike && in->pole_tilt_deg < 15.0f) {
             float measured_offset = wrap_angle_180(in->dual_heading_deg - in->raw_mag_heading_deg);
             if (!current_settings.mag_cal_valid) {
@@ -594,9 +606,6 @@ extern "C" void nav_heading_beam_update(const NavHeadingSensorInput_t *in,
                 current_settings.mag_field_ref_uT          = in->mag_total_uT;
                 if (in->has_bz_world) {
                     current_settings.mag_bz_ref_uT = in->mag_bz_world_uT;
-                }
-                if (in->is_beam_10dof && fabsf(in->um982_baseline_pitch_deg) < 25.0f) {
-                    current_settings.beam_pitch_tare_deg = in->beam_pitch_deg - in->um982_baseline_pitch_deg;
                 }
                 current_settings.mag_cal_valid = true;
                 s_last_saved_tare              = measured_offset;
@@ -617,11 +626,6 @@ extern "C" void nav_heading_beam_update(const NavHeadingSensorInput_t *in,
                             current_settings.mag_bz_ref_uT =
                                 0.95f * current_settings.mag_bz_ref_uT + 0.05f * in->mag_bz_world_uT;
                         }
-                    }
-                    if (in->is_beam_10dof && fabsf(in->um982_baseline_pitch_deg) < 25.0f) {
-                        float pitch_err = in->beam_pitch_deg - in->um982_baseline_pitch_deg;
-                        current_settings.beam_pitch_tare_deg =
-                            0.95f * current_settings.beam_pitch_tare_deg + 0.05f * pitch_err;
                     }
 
                     if (fabsf(wrap_angle_180(current_settings.mag_true_north_offset_deg - s_last_saved_tare)) >= 0.5f &&

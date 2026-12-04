@@ -5,6 +5,15 @@ All notable changes to the **RTK Rover** project will be documented in this file
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.14.9] - 2026-12-04
+### Fixed & Improved
+- **`2 Hz` Continuous `QMI8658` Polling (`Field_Instrument_Core >= v1.2.6`, [`rover_sensors.cpp`](src/rover_sensors/rover_sensors.cpp)):**
+  - Restored continuous `2 Hz` (`500 ms`) `QMI8658` polling in `rover_sensors_poll_core1()` when `SEN0696` (`I2C1`) is active so onboard LCD pose tracking stays live for display-vs.-beam orientation detection, backed by `100 kHz` per-device clocking, `62.5 Hz` ODR, and `STOP+START` reads in `Field_Instrument_Core v1.2.6`.
+- **`CAL MAG` 3D Z-Span Gating & Auto-Tare Convergence ([`rover_sensors.cpp`](src/rover_sensors/rover_sensors.cpp), [`nav_engine.cpp`](src/nav_engine/nav_engine.cpp)):**
+  - Tracked `min_z`/`max_z` across accepted `CAL MAG` points (`z_span`), weighted wizard progress across samples (`25%`), XY sectors (`45%`), and 3D `z_span` (`30%`, `14 uT` target), required `z_span >= 14.0 uT` alongside `>= 120` samples and `>= 10/12` XY sectors before auto-finishing, extended timeout to `45 s` so pitch+roll pole spins do not cut off mid-cone, and logged the active solver tier (`3D-ELLIP`, `3D-SPHERE`, or `2D-XY`).
+  - Reset `mag_cal_valid` and `mag_bz_ref_uT` after a completed `CAL MAG` solve so the next `UM982 HDG_FIX` locks the post-calibration True-North offset immediately without being rejected by the stale pre-cal offset.
+  - Decoupled `beam_pitch_tare_deg` online learning in `nav_engine.cpp` from the magnetic `15 deg` error / anomaly gate so pitch taring converges across all quadrants independently of magnetic calibration state.
+
 ## [v0.14.8] - 2026-12-03
 ### Added
 - **Extended `0x81` Sensor & Pole-Tilt Telemetry (`89 B`, [`ble_bridge.cpp`](src/ble_bridge/ble_bridge.cpp), [`test_rover_core_math.py`](scripts/test_rover_core_math.py)):**

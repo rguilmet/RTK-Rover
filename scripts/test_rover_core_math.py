@@ -13,7 +13,7 @@ import sys
 import unittest
 
 __filename__ = os.path.basename(__file__)
-__version__ = "v1.7.2"
+__version__ = "v1.7.3"
 
 ROVER_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 CORE_ROOT = os.path.abspath(os.path.join(ROVER_ROOT, "..", "libraries", "Field_Instrument_Core"))
@@ -328,7 +328,9 @@ class RoverCoreMathTests(unittest.TestCase):
         sensors_cpp = os.path.join(ROVER_ROOT, "src", "rover_sensors", "rover_sensors.cpp")
         with open(sensors_cpp, "r", encoding="utf-8") as fh:
             st_text = fh.read()
-        self.assertIn("2500U", st_text)
+        self.assertIn("beam_online_fast ? 500U : 100U", st_text)
+        self.assertIn("z_span >= 14.0f", st_text)
+        self.assertIn("current_settings.mag_cal_valid           = false;", st_text)
 
     def test_beam_heading_priority_over_slv_flt(self):
         def select_source(dual_valid, dual_fixed, bl_ok, beam_10dof, mag_ok, mag_anom, mag_cal_valid):

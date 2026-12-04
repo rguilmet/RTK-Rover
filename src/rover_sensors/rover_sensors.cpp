@@ -18,6 +18,8 @@ typedef struct {
     float          *pts_buf;
     float           min_xy[2];
     float           max_xy[2];
+    float           min_z;
+    float           max_z;
     float           last_pt[3];
     float           rms_pct;
     uint32_t        start_ms;
@@ -140,6 +142,9 @@ static void mag_cal_run_fit(MagCalWizard_t *w, uint32_t now_ms)
     }
     current_settings.mag_ellipsoid_cal_valid = true;
     current_settings.mag_field_ref_uT        = mean_r;
+    // Reset stale True-North tare & Bz baseline so the next UM982 HDG_FIX locks immediately
+    current_settings.mag_cal_valid           = false;
+    current_settings.mag_bz_ref_uT           = 0.0f;
     if (s_beam_ahrs) {
         ahrs_9dof_set_mag_cal(s_beam_ahrs,
                               current_settings.mag_hard_iron_uT,
@@ -153,9 +158,12 @@ static void mag_cal_run_fit(MagCalWizard_t *w, uint32_t now_ms)
     w->status       = MAG_CAL_SUCCESS;
     w->result_ms    = now_ms;
     play_rover_dual_beep(1400, 60, 30, 2200, 100);
-    Serial.printf("[CAL MAG] OK [%s] (%u pts): Center=(%+.1f,%+.1f,%+.1f)uT | |B|=%.1fuT | RMS=%.2f%%\n",
-                  (fabsf(center[2]) > 0.001f) ? "3D" : "2D-XY",
-                  (unsigned)w->samples, center[0], center[1], center[2], mean_r, rms_pct);
+    const char *fit_mode = (fabsf(center[2]) <= 0.001f) ? "2D-XY"
+                         : ((fabsf(soft[0][0] - 1.0f) > 1e-3f || fabsf(soft[0][1]) > 1e-3f ||
+                             fabsf(soft[1][1] - 1.0f) > 1e-3f) ? "3D-ELLIP" : "3D-SPHERE");
+    Serial.printf("[CAL MAG] OK [%s] (%u pts, zSpan=%.1fuT): Center=(%+.1f,%+.1f,%+.1f)uT | |B|=%.1fuT | RMS=%.2f%%\n",
+                  fit_mode, (unsigned)w->samples, (w->max_z - w->min_z),
+                  center[0], center[1], center[2], mean_r, rms_pct);
 }
 
 static uint8_t popcount_u16(uint16_t v)
@@ -185,6 +193,8 @@ static void mag_cal_update_wizard(MagCalWizard_t *w, const float raw_mag[3], boo
         w->status       = MAG_CAL_IDLE;
         w->samples      = 0;
         w->sector_mask  = 0;
+        w->min_z        = 0.0f;
+        w->max_z        = 0.0f;
         w->progress_pct = 0;
         play_rover_beep(700, 80);
         return;
@@ -205,11 +215,13 @@ static void mag_cal_update_wizard(MagCalWizard_t *w, const float raw_mag[3], boo
         w->status       = MAG_CAL_COLLECTING;
         w->samples      = 0;
         w->sector_mask  = 0;
+        w->min_z        = 0.0f;
+        w->max_z        = 0.0f;
         w->progress_pct = 0;
         w->rms_pct      = 0.0f;
         w->start_ms     = now_ms;
         play_rover_beep(1600, 60);
-        Serial.println("[CAL MAG] Started 360-deg ellipsoid capture (rotate + gently tilt pole)...");
+        Serial.println("[CAL MAG] Started 3D capture (spin 360 w/ pitch + roll tilt cones)...");
     }
 
     if (w->status == MAG_CAL_SUCCESS || w->status == MAG_CAL_FAILED) {
@@ -249,11 +261,14 @@ static void mag_cal_update_wizard(MagCalWizard_t *w, const float raw_mag[3], boo
             if (idx == 0U) {
                 w->min_xy[0] = w->max_xy[0] = raw_mag[0];
                 w->min_xy[1] = w->max_xy[1] = raw_mag[1];
+                w->min_z = w->max_z = raw_mag[2];
             } else {
                 if (raw_mag[0] < w->min_xy[0]) w->min_xy[0] = raw_mag[0];
                 if (raw_mag[0] > w->max_xy[0]) w->max_xy[0] = raw_mag[0];
                 if (raw_mag[1] < w->min_xy[1]) w->min_xy[1] = raw_mag[1];
                 if (raw_mag[1] > w->max_xy[1]) w->max_xy[1] = raw_mag[1];
+                if (raw_mag[2] < w->min_z) w->min_z = raw_mag[2];
+                if (raw_mag[2] > w->max_z) w->max_z = raw_mag[2];
             }
 
             if ((w->max_xy[0] - w->min_xy[0]) > 10.0f && (w->max_xy[1] - w->min_xy[1]) > 10.0f) {
@@ -268,16 +283,18 @@ static void mag_cal_update_wizard(MagCalWizard_t *w, const float raw_mag[3], boo
         }
     }
 
-    uint8_t sec_cnt = popcount_u16(w->sector_mask);
-    uint32_t pt_pct  = (w->samples >= 120U) ? 30U : (((uint32_t)w->samples * 30U) / 120U);
-    uint32_t sec_pct = ((uint32_t)sec_cnt * 70U) / 12U;
-    uint32_t pct = pt_pct + sec_pct;
+    float z_span     = (w->samples > 0U) ? (w->max_z - w->min_z) : 0.0f;
+    uint8_t sec_cnt  = popcount_u16(w->sector_mask);
+    uint32_t pt_pct  = (w->samples >= 120U) ? 25U : (((uint32_t)w->samples * 25U) / 120U);
+    uint32_t sec_pct = ((uint32_t)sec_cnt * 45U) / 12U;
+    uint32_t z_pct   = (z_span >= 14.0f) ? 30U : (uint32_t)((z_span / 14.0f) * 30.0f);
+    uint32_t pct     = pt_pct + sec_pct + z_pct;
     if (pct > 99U) pct = 99U;
     w->progress_pct = (uint8_t)pct;
 
-    if ((w->samples >= 120U && sec_cnt >= 10U) ||
+    if ((w->samples >= 120U && sec_cnt >= 10U && z_span >= 14.0f) ||
         (w->samples >= (MAG_CAL_MAX_SAMPLES - 20U)) ||
-        ((now_ms - w->start_ms) >= 30000U)) {
+        ((now_ms - w->start_ms) >= 45000U)) {
         mag_cal_run_fit(w, now_ms);
     }
 }
@@ -415,7 +432,7 @@ extern "C" void rover_sensors_poll_core1(uint32_t now_ms)
     // No dependency on the LVGL graphics mutex so sensor polling is never starved.
     const bool beam_online_fast = fic_sen0696_is_present(&s_beam_ctx) && s_beam_state.valid &&
                                   s_beam_ahrs_has_sample && (fic_sen0696_get_consec_fails(&s_beam_ctx) < 15U);
-    const uint32_t imu_poll_period_ms = beam_online_fast ? 2500U : 100U;
+    const uint32_t imu_poll_period_ms = beam_online_fast ? 500U : 100U;
     if (now_ms - s_last_imu_poll_ms >= imu_poll_period_ms || s_last_imu_poll_ms == 0) {
         s_last_imu_poll_ms = (now_ms == 0) ? 1 : now_ms;
         int16_t imu_temp = 0;
