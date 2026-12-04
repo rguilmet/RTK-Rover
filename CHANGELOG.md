@@ -5,6 +5,10 @@ All notable changes to the **RTK Rover** project will be documented in this file
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.14.13] - 2026-12-04
+### Improved
+- **Fluid-Damped Plumb Bubble Tuning ([`rover_sensors.cpp`](src/rover_sensors/rover_sensors.cpp), [`ui_tile3_compass.c`](src/lvgl_port/ui_tile3_compass.c)):** Increased `SEN0696` bubble EMA time constant from `0.25 s` to `0.45 s` and raised the Tile 3 bubble redraw deadband from `0.05 deg` to `0.15 deg` (`~0.9 px`) to eliminate stationary sub-pixel bounce.
+
 ## [v0.14.12] - 2026-12-04
 ### Improved
 - **`0.25 s` Liquid-Damped `SEN0696` Plumb Bubble & Balanced `beta = 0.10` (`Field_Instrument_Core >= v1.2.9`, [`rover_sensors.cpp`](src/rover_sensors/rover_sensors.cpp)):**

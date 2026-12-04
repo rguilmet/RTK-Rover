@@ -467,8 +467,8 @@ void ui_tile3_compass_update(const RoverUIData_t *d, char *buf, size_t buf_sz)
     if (d_hdg > 180.0f) d_hdg = 360.0f - d_hdg;
     bool dial_changed = !s_compass_drawn_once ||
                         (d_hdg > 0.25f) ||
-                        (fabsf(d->pole_bubble_x_deg - s_bubble_x_deg) > 0.05f) ||
-                        (fabsf(d->pole_bubble_y_deg - s_bubble_y_deg) > 0.05f);
+                        (fabsf(d->pole_bubble_x_deg - s_bubble_x_deg) > 0.15f) ||
+                        (fabsf(d->pole_bubble_y_deg - s_bubble_y_deg) > 0.15f);
 
     if (dial_changed) {
         s_compass_hdg_deg = cur_hdg;

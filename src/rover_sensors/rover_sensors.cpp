@@ -547,7 +547,7 @@ extern "C" void rover_sensors_poll_core1(uint32_t now_ms)
                     // Negate positive-up beam pitch for screen bubble Y so tipping up moves bubble UP (matching QMI8658)
                     float bx = s_beam_ahrs_out.roll_deg   - current_settings.pole_tilt_tare_roll_deg;
                     float by = -s_beam_ahrs_out.pitch_deg - current_settings.pole_tilt_tare_pitch_deg;
-                    float a = 1.0f - expf(-dt_ahrs / 0.25f);
+                    float a = 1.0f - expf(-dt_ahrs / 0.45f);
                     if (!s_beam_bubble_ema_init) {
                         s_beam_bubble_x_ema = bx; s_beam_bubble_y_ema = by; s_beam_bubble_ema_init = true;
                     } else {
