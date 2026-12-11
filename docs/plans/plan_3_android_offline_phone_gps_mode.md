@@ -1,9 +1,10 @@
 # Plan 3: RTK-Rover-Mobile Standalone Offline Mode (Built-In Phone GPS & Compass)
 
 > [!NOTE]
-> **Status:** Proposed Execution Plan (Created December 11, 2026)  
-> **Document Version:** `1.0.0`  
-> **Baselines:** `RTK-Rover-Mobile v0.5.18` (`versionCode 27`, `minSdk 26`, `compileSdk 36`, `targetSdk 36`, zero Google Play Services) | `RTK_Rover v0.14.15` | `Field_Instrument_Core v1.2.11`  
+> **Status:** Implemented & Deployed (`v0.5.22`, December 11, 2026 -- Automated Gates PASS; Physical Gates O1-O4 Ready for Field Sign-Off)  
+> **Document Version:** `1.1.0`  
+> **Shipped Releases:** `RTK-Rover-Mobile v0.5.19` (`c16c56a` Phase 3.1) -> `v0.5.20` (`fe43171` Phase 3.2) -> `v0.5.21` (`6e23cf0` Phase 3.3) -> `v0.5.22` (`69939e1` Phase 3.4)  
+> **Baselines:** `RTK-Rover-Mobile v0.5.22` (`versionCode 31`, `minSdk 26`, `compileSdk 36`, `targetSdk 36`, zero Google Play Services) | `RTK_Rover v0.14.15` | `Field_Instrument_Core v1.2.11`  
 > **Related Plan:** [`plan_2_rover_enhancements_and_android_companion.md`](plan_2_rover_enhancements_and_android_companion.md)
 
 ---
@@ -89,7 +90,7 @@ This prevents visual jump spikes when transitioning between meter-grade phone GP
 
 ## 3. Phased Implementation Roadmap
 
-### Phase 3.1 -- Manifest, Runtime Permissions & Android 14+ FGS Compliance
+### Phase 3.1 -- Manifest, Runtime Permissions & Android 14+ FGS Compliance (COMPLETE -- `v0.5.19`)
 **Files:** `app/src/main/AndroidManifest.xml`, `service/RoverCompanionService.kt`, `ui/SettingsScreen.kt`, `ui/MapParcelScreen.kt`, `ui/GuidanceScreen.kt`
 
 1. **Manifest Permissions (`AndroidManifest.xml`):**
@@ -108,7 +109,7 @@ This prevents visual jump spikes when transitioning between meter-grade phone GP
 
 ---
 
-### Phase 3.2 -- Pure-SDK `PhoneLocationCompassProvider`
+### Phase 3.2 -- Pure-SDK `PhoneLocationCompassProvider` (COMPLETE -- `v0.5.20`)
 **New File:** `app/src/main/kotlin/com/rtkrover/mobile/location/PhoneLocationCompassProvider.kt`
 
 Implement a self-contained sensor fusion provider using strictly AOSP Android APIs (zero Google Play Services):
@@ -139,7 +140,7 @@ Implement a self-contained sensor fusion provider using strictly AOSP Android AP
 
 ---
 
-### Phase 3.3 -- `RoverSessionRepository` Dual-Source Arbitration, Lifecycle & Breadcrumb Integrity
+### Phase 3.3 -- `RoverSessionRepository` Dual-Source Arbitration, Lifecycle & Breadcrumb Integrity (COMPLETE -- `v0.5.21`)
 **Files:** `service/RoverCompanionService.kt`, `ui/RoverAppShell.kt`, `MainActivity.kt`
 
 1. **Repository State & Persistence (`RoverSessionRepository`):**
@@ -170,7 +171,7 @@ Implement a self-contained sensor fusion provider using strictly AOSP Android AP
 
 ---
 
-### Phase 3.4 -- Visual Distinction & Screen Integrations
+### Phase 3.4 -- Visual Distinction & Screen Integrations (COMPLETE -- `v0.5.22`)
 **Files:** `ui/RoverStatusHeader.kt`, `ui/MapParcelScreen.kt`, `ui/GuidanceScreen.kt`, `ui/CompassLevelScreen.kt`, `ui/WaypointFilesScreen.kt`, `ui/PinSurveyScreen.kt`, `ui/SettingsScreen.kt`
 
 1. **`RoverStatusHeader.kt` (Persistent 3-Row Telemetry Bar):**
@@ -216,24 +217,20 @@ Implement a self-contained sensor fusion provider using strictly AOSP Android AP
 
 ---
 
-### Phase 3.5 -- Verification, Unit Tests & Physical Field Acceptance Gates
+### Phase 3.5 -- Verification, Unit Tests & Physical Field Acceptance Gates (AUTOMATED GATES PASS -- `v0.5.22`)
 
-#### 3.5.1 Automated JVM Unit Tests (`app/src/test/kotlin/com/rtkrover/mobile/`)
-1. **`PhoneTelemetryMappingTest.kt`:**
-   * Verify `RoverTelemetry(isPhoneSource = true)` label outputs (`PHONE GPS`, `PHONE NO FIX`, `P-CMP`, `P-COG`, `PHN CMP`, `PHN COG`, `TN`/`MN`).
-   * Verify `RoverTelemetry` default BLE decode (`isPhoneSource == false`) remains 100% unchanged.
-   * Verify `ROVER_RTK` priority override over `PHONE_GPS` and clean fallback on disconnect.
-   * Verify breadcrumb step filter (`1.5 m` phone vs `0.25 m` Rover) and `segmentBreak = true` insertion on source handover.
-   * Verify `addDraftPointFromLiveTip()` tags `posFix = "PHONE_GPS"` when offline.
-2. **`PhoneHeadingMathTest.kt`:**
-   * Verify circular EMA (`sin`/`cos`) smoothing across the `359 deg <-> 1 deg` wrap boundary (no `180 deg` averaging artifact).
-   * Verify flat-hold (`0 deg` pitch) vs upright-hold (`75 deg` pitch) and portrait/landscape rotation coordinate remapping without azimuth inversion.
-   * Verify `GeomagneticField` True North declination offset wrapping into `[0, 360)`.
-   * Verify `P-COG` speed hysteresis (`>= 0.8 m/s` engage, `< 0.5 m/s` release back to `P-CMP`).
+#### 3.5.1 Automated JVM Unit Tests (`app/src/test/kotlin/com/rtkrover/mobile/` & `:fic-ble-sdk`)
+Verified `44/44` passing (`0` failures, `0` errors, `0` skipped) via `./gradlew.bat :app:testDebugUnitTest :fic-ble-sdk:testDebugUnitTest --rerun-tasks`:
+* **`DualSourceArbitrationTest`** (`3/3`): `shouldRunPhoneSensors()`, `shouldRunOfflineAudioForegroundService()`, `1.5 m` / `0.25 m` breadcrumb step filter, and `segmentBreak` across handovers.
+* **`OfflinePermissionAndFgsTest`** (`4/4`): `locationRequiredPermissions()` and API-safe `resolveForegroundServiceTypeMask()`.
+* **`PhoneHeadingMathTest`** (`6/6`): circular `sin`/`cos` EMA wrap across `359 <-> 1 deg`, flat-to-90 deg upright gimbal-safe projection, display-rotation remapping (`ROTATION_0/90/180/270`), declination wrap, `P-COG` hysteresis, and GPS-over-Fused/Network fix filtering.
+* **`PhoneTelemetryMappingTest`** (`3/3`): `PHONE GPS` / `PHONE NO FIX` / `P-CMP` / `P-COG` labels, binary `0x81` decode preservation, and `buildDraftWaypointFromTelemetry()` (`PHONE_GPS` tagging).
+* **Existing Regression Suites** (`28/28`): `FieldBookAndPhase28Test` (`4/4`), `GeodesicAndGisTest` (`13/13`), `RoverProtocolAndRtcmTest` (`4/4`), `MainScreenViewModelTest` (`2/2`), and `FicFrameCodecTest` (`5/5`).
 
-#### 3.5.2 Build & Security Gates
-* Run `./gradlew testDebugUnitTest assembleDebug` inside `RTK-Rover-Mobile` and confirm `0` errors and `0` compiler warnings.
-* Run `python scripts/check_secrets.py` confirming `[PASS] 100% CLEAN`.
+#### 3.5.2 Build, Deployment & Security Gates (PASS)
+* **`assembleDebug` + `testDebugUnitTest`:** `BUILD SUCCESSFUL` with `0` Kotlin errors and `0` compiler warnings (`versionCode = 31`, `versionName = "0.5.22"`).
+* **USB APK Deployment:** `adb install -r` succeeded on Android hardware; `am start -W -n com.rtkrover.mobile/.MainActivity` launched cleanly (`Status: ok`, `0` `AndroidRuntime:E` crashes).
+* **Security Gate (`RTK_Rover`):** Run `python scripts/check_secrets.py` confirming `[PASS] 100% CLEAN`.
 
 #### 3.5.3 Physical Device Acceptance Gates (Samsung Galaxy S23 Ultra, Android 14+)
 * **Gate O1 -- Cold Offline Launch (Airplane Mode + GPS ON):** Launch app with Rover powered OFF -> grant location permission -> verify Dodger Blue `PHONE GPS` header badge, Dodger Blue `"P"` dot + accuracy halo on GIS (no crossbar), blue `"P"` marker + live distance/bearing/offset on NAV, `A: HERE` and `CTR P` working, `CMP` live compass & bubble level working, `WP` draft capture tagged `PHONE_GPS`, and `PIN` `START SURVEY` locked disabled.
