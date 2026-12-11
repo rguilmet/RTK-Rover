@@ -1,8 +1,8 @@
 # Plan 3: RTK-Rover-Mobile Standalone Offline Mode (Built-In Phone GPS & Compass)
 
 > [!NOTE]
-> **Status:** Implemented, Deployed & Field-Verified (`v0.5.23`, December 11, 2026 -- Gates O1-O3 PASS; Automated `44/44` PASS)  
-> **Document Version:** `1.2.0`  
+> **Status:** COMPLETE (`v0.5.23`, December 11, 2026 -- All Automated `44/44` & Physical Gates O1-O4 PASS)  
+> **Document Version:** `1.2.1`  
 > **Shipped Releases:** `RTK-Rover-Mobile v0.5.19` (`c16c56a` Phase 3.1) -> `v0.5.20` (`fe43171` Phase 3.2) -> `v0.5.21` (`6e23cf0` Phase 3.3) -> `v0.5.22` (`69939e1` Phase 3.4) -> `v0.5.23` (`c8ce495` Field Polish)  
 > **Baselines:** `RTK-Rover-Mobile v0.5.23` (`versionCode 32`, `minSdk 26`, `compileSdk 36`, `targetSdk 36`, zero Google Play Services) | `RTK_Rover v0.14.15` | `Field_Instrument_Core v1.2.11`  
 > **Related Plan:** [`plan_2_rover_enhancements_and_android_companion.md`](plan_2_rover_enhancements_and_android_companion.md)
@@ -236,7 +236,7 @@ Verified `44/44` passing (`0` failures, `0` errors, `0` skipped):
 * **Gate O1 -- Cold Offline Launch (Airplane Mode + GPS ON): [PASS]** Verified live Dodger Blue `PHONE GPS` / `ROVER OFFLINE` header status, `"P"` marker + accuracy halo on GIS & NAV, `A: HERE` and `CTR P`, `CMP` live dial/bubble, `WP` draft capture (`PHONE_GPS` + `hAccM` CSV provenance), and `PIN` `START SURVEY` locked disabled.
 * **Gate O2 -- Background Battery & Pocketed Audio Policy: [PASS]** Verified background location pause with Audio OFF and persistent `"RTK-Rover Offline Nav (Phone GPS)"` foreground service with Audio ON.
 * **Gate O3 -- Seamless Bidirectional BLE Handover: [PASS]** Verified instant handover between Phone GPS (`"P"`, blue track) and BLE Rover RTK (`"R"`, cyan-mint track) on connect/disconnect.
-* **Gate O4 -- Android 14+ Location-Permission-Denied Safety (Optional Negative Test):** Covered by `resolveForegroundServiceTypeMask()` guard (`OfflinePermissionAndFgsTest`) omitting `FOREGROUND_SERVICE_TYPE_LOCATION` whenever location permission is denied.
+* **Gate O4 -- Android 14+ Location-Permission-Denied Safety: [PASS]** Verified BLE connect and NTRIP operate cleanly with zero `SecurityException` when Location permission is denied, with non-blocking `"Enable"` prompt banners ready whenever Location is disabled.
 
 ---
 
