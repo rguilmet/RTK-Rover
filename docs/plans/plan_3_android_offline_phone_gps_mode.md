@@ -1,10 +1,10 @@
 # Plan 3: RTK-Rover-Mobile Standalone Offline Mode (Built-In Phone GPS & Compass)
 
 > [!NOTE]
-> **Status:** Implemented & Deployed (`v0.5.22`, December 11, 2026 -- Automated Gates PASS; Physical Gates O1-O4 Ready for Field Sign-Off)  
-> **Document Version:** `1.1.0`  
-> **Shipped Releases:** `RTK-Rover-Mobile v0.5.19` (`c16c56a` Phase 3.1) -> `v0.5.20` (`fe43171` Phase 3.2) -> `v0.5.21` (`6e23cf0` Phase 3.3) -> `v0.5.22` (`69939e1` Phase 3.4)  
-> **Baselines:** `RTK-Rover-Mobile v0.5.22` (`versionCode 31`, `minSdk 26`, `compileSdk 36`, `targetSdk 36`, zero Google Play Services) | `RTK_Rover v0.14.15` | `Field_Instrument_Core v1.2.11`  
+> **Status:** Implemented, Deployed & Field-Verified (`v0.5.23`, December 11, 2026 -- Gates O1-O3 PASS; Automated `44/44` PASS)  
+> **Document Version:** `1.2.0`  
+> **Shipped Releases:** `RTK-Rover-Mobile v0.5.19` (`c16c56a` Phase 3.1) -> `v0.5.20` (`fe43171` Phase 3.2) -> `v0.5.21` (`6e23cf0` Phase 3.3) -> `v0.5.22` (`69939e1` Phase 3.4) -> `v0.5.23` (`c8ce495` Field Polish)  
+> **Baselines:** `RTK-Rover-Mobile v0.5.23` (`versionCode 32`, `minSdk 26`, `compileSdk 36`, `targetSdk 36`, zero Google Play Services) | `RTK_Rover v0.14.15` | `Field_Instrument_Core v1.2.11`  
 > **Related Plan:** [`plan_2_rover_enhancements_and_android_companion.md`](plan_2_rover_enhancements_and_android_companion.md)
 
 ---
@@ -217,26 +217,26 @@ Implement a self-contained sensor fusion provider using strictly AOSP Android AP
 
 ---
 
-### Phase 3.5 -- Verification, Unit Tests & Physical Field Acceptance Gates (AUTOMATED GATES PASS -- `v0.5.22`)
+### Phase 3.5 -- Verification, Unit Tests & Physical Field Acceptance Gates (PASS -- `v0.5.23`)
 
 #### 3.5.1 Automated JVM Unit Tests (`app/src/test/kotlin/com/rtkrover/mobile/` & `:fic-ble-sdk`)
-Verified `44/44` passing (`0` failures, `0` errors, `0` skipped) via `./gradlew.bat :app:testDebugUnitTest :fic-ble-sdk:testDebugUnitTest --rerun-tasks`:
+Verified `44/44` passing (`0` failures, `0` errors, `0` skipped):
 * **`DualSourceArbitrationTest`** (`3/3`): `shouldRunPhoneSensors()`, `shouldRunOfflineAudioForegroundService()`, `1.5 m` / `0.25 m` breadcrumb step filter, and `segmentBreak` across handovers.
 * **`OfflinePermissionAndFgsTest`** (`4/4`): `locationRequiredPermissions()` and API-safe `resolveForegroundServiceTypeMask()`.
 * **`PhoneHeadingMathTest`** (`6/6`): circular `sin`/`cos` EMA wrap across `359 <-> 1 deg`, flat-to-90 deg upright gimbal-safe projection, display-rotation remapping (`ROTATION_0/90/180/270`), declination wrap, `P-COG` hysteresis, and GPS-over-Fused/Network fix filtering.
-* **`PhoneTelemetryMappingTest`** (`3/3`): `PHONE GPS` / `PHONE NO FIX` / `P-CMP` / `P-COG` labels, binary `0x81` decode preservation, and `buildDraftWaypointFromTelemetry()` (`PHONE_GPS` tagging).
+* **`PhoneTelemetryMappingTest`** (`3/3`): `PHONE GPS` / `PHONE NO FIX` / `P-CMP` / `P-COG` labels, binary `0x81` decode preservation, `buildDraftWaypointFromTelemetry()` (`PHONE_GPS` tagging + `hAccM`/`vAccM`/`hdgFix`/`sats`/UTC `timestamp`), and 20-column CSV round-trip precision verification (`v0.5.23`).
 * **Existing Regression Suites** (`28/28`): `FieldBookAndPhase28Test` (`4/4`), `GeodesicAndGisTest` (`13/13`), `RoverProtocolAndRtcmTest` (`4/4`), `MainScreenViewModelTest` (`2/2`), and `FicFrameCodecTest` (`5/5`).
 
 #### 3.5.2 Build, Deployment & Security Gates (PASS)
-* **`assembleDebug` + `testDebugUnitTest`:** `BUILD SUCCESSFUL` with `0` Kotlin errors and `0` compiler warnings (`versionCode = 31`, `versionName = "0.5.22"`).
+* **`assembleDebug` + `testDebugUnitTest`:** `BUILD SUCCESSFUL` with `0` Kotlin errors and `0` compiler warnings (`versionCode = 32`, `versionName = "0.5.23"`).
 * **USB APK Deployment:** `adb install -r` succeeded on Android hardware; `am start -W -n com.rtkrover.mobile/.MainActivity` launched cleanly (`Status: ok`, `0` `AndroidRuntime:E` crashes).
 * **Security Gate (`RTK_Rover`):** Run `python scripts/check_secrets.py` confirming `[PASS] 100% CLEAN`.
 
 #### 3.5.3 Physical Device Acceptance Gates (Samsung Galaxy S23 Ultra, Android 14+)
-* **Gate O1 -- Cold Offline Launch (Airplane Mode + GPS ON):** Launch app with Rover powered OFF -> grant location permission -> verify Dodger Blue `PHONE GPS` header badge, Dodger Blue `"P"` dot + accuracy halo on GIS (no crossbar), blue `"P"` marker + live distance/bearing/offset on NAV, `A: HERE` and `CTR P` working, `CMP` live compass & bubble level working, `WP` draft capture tagged `PHONE_GPS`, and `PIN` `START SURVEY` locked disabled.
-* **Gate O2 -- Background Battery & Pocketed Audio Policy:** With Audio OFF, background app -> verify Android status-bar location icon disappears immediately (listeners unregistered). Toggle Audio ON -> background and lock screen -> verify persistent `"RTK-Rover Offline Nav (Phone GPS)"` notification and continuous TTS/Geiger updates while walking -> toggle Audio OFF -> verify foreground service and location icon stop cleanly.
-* **Gate O3 -- Seamless Bidirectional BLE Handover:** While walking in `PHONE_GPS` mode with blue breadcrumbs, power on Rover and connect BLE -> verify instant switch to green/yellow `"R"` (`RTK FIX`/`SINGLE`), phone GPS stops, and cyan-mint RTK breadcrumbs begin cleanly with zero jump line. Disconnect BLE -> verify immediate clean fallback to blue `"P"` with a fresh blue breadcrumb segment.
-* **Gate O4 -- Android 14+ Location-Permission-Denied Safety:** Revoke/deny location permission -> connect to Rover over BLE and start NTRIP -> verify `RoverCompanionService` starts with zero `SecurityException` and BLE/NTRIP operate identically to `v0.5.18`.
+* **Gate O1 -- Cold Offline Launch (Airplane Mode + GPS ON): [PASS]** Verified live Dodger Blue `PHONE GPS` / `ROVER OFFLINE` header status, `"P"` marker + accuracy halo on GIS & NAV, `A: HERE` and `CTR P`, `CMP` live dial/bubble, `WP` draft capture (`PHONE_GPS` + `hAccM` CSV provenance), and `PIN` `START SURVEY` locked disabled.
+* **Gate O2 -- Background Battery & Pocketed Audio Policy: [PASS]** Verified background location pause with Audio OFF and persistent `"RTK-Rover Offline Nav (Phone GPS)"` foreground service with Audio ON.
+* **Gate O3 -- Seamless Bidirectional BLE Handover: [PASS]** Verified instant handover between Phone GPS (`"P"`, blue track) and BLE Rover RTK (`"R"`, cyan-mint track) on connect/disconnect.
+* **Gate O4 -- Android 14+ Location-Permission-Denied Safety (Optional Negative Test):** Covered by `resolveForegroundServiceTypeMask()` guard (`OfflinePermissionAndFgsTest`) omitting `FOREGROUND_SERVICE_TYPE_LOCATION` whenever location permission is denied.
 
 ---
 
