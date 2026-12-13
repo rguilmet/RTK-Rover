@@ -2,7 +2,7 @@
 
 > [!NOTE]
 > **Status:** Proposed Execution Plan (Created December 13, 2026)  
-> **Document Version:** `1.0.0`  
+> **Document Version:** `1.1.0`  
 > **Target Release:** `RTK_Rover v0.14.15 -> v0.15.0` (`Field_Instrument_Core >= v1.3.1`)  
 > **Pilot Reference:** `Differential_Pressure_Meter v0.2.1` (`COM5` verified)  
 > **Core Specification:** [`../../libraries/Field_Instrument_Core/docs/fic_observability_remote_control.md`](../../libraries/Field_Instrument_Core/docs/fic_observability_remote_control.md) (**Spec `v1.1`**)  
@@ -14,6 +14,8 @@
 
 ### 1.1 Architectural Objective
 Adopt `Field_Instrument_Core` (`>= v1.3.1`) generalized observability (`FICLOG L1`), three-layer Birth & Life forensics (`fic_device_life`), transport-agnostic CLI/HTTP command routing (`fic_cmd_router`), virtual UI action/touch simulation (`fic_ui_sim`), and periodic KPI summaries (`fic_stat_agg`) in `RTK_Rover` (`v0.14.15 -> v0.15.0`), aligning cleanly with the verified `Differential_Pressure_Meter v0.2.1` reference pilot ahead of migrating `Magnetic_Field_Scanner`.
+
+**Core Purpose:** Establish one uniform observability, structured telemetry, and remote UI/CLI automation layer across the instrument family to strengthen **automated regression testing, AI-assisted engineering collaboration and diagnostics, and automated/manual bench and field troubleshooting**.
 
 ### 1.2 Mandatory Pre-Flight Reading List (Workspace Relative Paths)
 1. **Rules & Continuity:** `AGENTS.md` / `RTK_Rover/GEMINI.md`, `RTK_Rover/.agents/session_handoff.md`, `RTK_Rover/.agents/hyper-context-anchor.md`
@@ -62,7 +64,7 @@ Adopt `Field_Instrument_Core` (`>= v1.3.1`) generalized observability (`FICLOG L
 1. **Lifecycle & Forensic Instrumentation (`fic_device_life`):**
    * `fic_device_life_note_phase("RUN")` at the end of `setup()`, plus transient phase tags `"WIFI"`, `"SHOT"`, and `"SURVEY"`.
    * `fic_device_life_note_tile(rover_get_active_tile_index())` on tile transitions and `fic_device_life_tick_runtime()` once per `1 s`.
-   * `fic_device_life_note_i2c_mask()` after probing both `I2C0` and `I2C1` (recording external `SEN0696` / fallback `MMC5983MA` presence changes across boots).
+   * `fic_device_life_note_i2c_mask()` after probing both `I2C0` and `I2C1` (recording external `SEN0696` presence across boots once `MMC5983MA` fallback is retired in Phase 4.4).
    * `fic_device_life_note_calibration()` on Tile 3 / FICP `0x89` `CAL MAG` and `TARE LEVEL` completion.
    * `fic_device_life_note_shot()` on screenshot completion and `fic_device_life_note_rec()` on `REC` / survey monument logging.
 2. **Settings Schema & `FicWebPortalCfg_t` Remote Control Wiring:**
@@ -87,7 +89,23 @@ Adopt `Field_Instrument_Core` (`>= v1.3.1`) generalized observability (`FICLOG L
 
 ---
 
-### Phase 4.4 -- `60 s` Aggregated KPIs, Build/`DRAM0` Gate, Live Verification & `v0.15.0` Release
+### Phase 4.4 -- Legacy Compatibility Pruning & Resource Reclaim Gates
+**Primary Targets:** `src/rover_sensors/rover_sensors.cpp`, `src/rover_api.h`, `src/lvgl_port/ui_tile3_compass.c`, `src/settings_manager/settings_manager.cpp`, `src/waypoint_manager/waypoint_csv_store.cpp`, `src/lvgl_port/ui_tile0_map.c`
+
+Trim superseded backward-compatibility layers at this minor boundary while explicitly retaining high-value field compatibility and protecting `DRAM0`/stack margins:
+
+1. **Confirmed Legacy Pruning (`v0.15.0`):**
+   * **Replace `fic_core_log` (`serial_logger.cpp`):** Remove completely in Phase 4.1 in favor of unified `fic_log_ctrl` (eliminating duplicate `32 KB` PSRAM rings and split `/serial/` vs `/logs/` paths).
+   * **Retire `MMC5983MA` Fallback from `RTK_Rover`:** Remove Tier-B `MMC5983MA` probe/calibration/compass branches from `RTK_Rover` (`rover_sensors.cpp`, `rover_api.h`, `ui_tile3_compass.c`, `user_config.h`/docs), as `DFRobot SEN0696` on `I2C1` (with `I2C0` bench fallback) is locked permanent hardware. **Keep `fic_mmc5983ma` untouched inside `Field_Instrument_Core`** for future/sibling instruments.
+   * **Retire `settings.json` Schema v1 -> v2 Migration (`settings_manager.cpp`):** Remove v1 key-upgrade branches now that all field SD/FFat configs run Schema v2 (`v0.10.0+`).
+2. **Explicitly Retained (High Convenience, ~0 B RAM Cost):** Keep `19`-col vs `20`-col waypoint CSV parsing (`waypoint_csv_store.cpp`), `SEN0696` `I2C0` bench fallback, and `83/89 B` `0x81` BLE telemetry decoding.
+3. **Hard Resource Decision Gates (Based on `v0.14.15` ELF Symbol Audit):**
+   * **Static `DRAM0 >= 23%` (`> 75 KB`) Trigger:** Run `xtensa-esp32s3-elf-size -A` / `nm` and relocate top non-DMA `.bss` buffers to Octal PSRAM -- specifically `s_stem_cache` (`2,432 B` in `waypoint_csv_store.cpp`) and `s_bnd_pts` (`1,040 B` in `ui_tile0_map.c`) to reclaim **`+3,472 B` (`~1.1%` `DRAM0`)**.
+   * **Task Stack `< 1,024 B` Free Margin Trigger (`fic_debug_cli.py STACK`):** Move any large local stack arrays into PSRAM or static scratch.
+
+---
+
+### Phase 4.5 -- `60 s` Aggregated KPIs, Build/`DRAM0` Gate, Live Verification & `v0.15.0` Release
 **Primary Targets:** `RTK_Rover` build, `user_config.h` (`v0.15.0`), Minor Docs Sync, `COM3` + `fic_debug_cli.py`
 
 1. **`60 s` Aggregated KPIs (`FIC_LOG_AGG`):**
@@ -97,7 +115,7 @@ Adopt `Field_Instrument_Core` (`>= v1.3.1`) generalized observability (`FICLOG L
      ```powershell
      & "C:\Program Files\Arduino IDE\resources\app\lib\backend\resources\arduino-cli.exe" compile --fqbn esp32:esp32:esp32s3:UploadSpeed=921600,USBMode=hwcdc,CDCOnBoot=cdc,PSRAM=opi,FlashSize=16M,PartitionScheme=app3M_fat9M_16MB RTK_Rover --warnings default
      ```
-   * Because `v0.14.15` already sits at `72,988 B` (`22%`), run `xtensa-esp32s3-elf-size -A` to audit `.bss`/`.data`, verify static `DRAM0 <= 25%` (`< 80 KB`), run `python RTK_Rover/scripts/test_rover_core_math.py`, run `ci_compile_all.ps1 -Target All`, and inspect live `[MEM] Post-Setup Heap` with both BLE ON and Wi-Fi Portal ON.
+   * Because `v0.14.15` already sits at `72,988 B` (`22%`), run `xtensa-esp32s3-elf-size -A` (applying Phase 4.4 PSRAM reclaim if `>= 23%` / `> 75 KB`), verify static `DRAM0 <= 25%` (`< 80 KB`), run `python RTK_Rover/scripts/test_rover_core_math.py`, run `ci_compile_all.ps1 -Target All`, verify zero `< 1,024 B` stack high-water marks, and inspect live `[MEM] Post-Setup Heap` with both BLE ON and Wi-Fi Portal ON.
 3. **Live Hardware Acceptance Gates (`COM3` + `fic_debug_cli.py`):**
    * **Gate F1 (Early-Boot, UTC & SD Isolation):** Capture cold boot -> verify Stage-1 `BOOT+...` records -> retroactive `BOOT_SYNC` -> `/logs/session_*.log` + permanent `/logs/lifecycle.log` on MicroSD with zero continuous `FFat` writes and continuous `1 Hz` `QMI8658C` (`I2C0:0`) health.
    * **Gate F2 (Serial `fic_debug_cli.py` + `UI` Sim):** Verify `VER`, `HEALTH`, `LIFE`, `STACK`, `LOGDUMP`, `UI LIST`, `UI TILE`, `UI ACT`, `UI TAP`, `UI SWIPE`, and lock-free `SHOT` (`460,854 B`).
@@ -115,6 +133,7 @@ Adopt `Field_Instrument_Core` (`>= v1.3.1`) generalized observability (`FICLOG L
 | **`#define Serial SerialLogger` Macro** | Compile error or wrong `Stream` reference on `fic_cmd_poll_serial(&::Serial)` | Pass `&SerialLogger` or isolate inside `#define RTK_ROVER_NO_SERIAL_REDIRECT`. |
 | **Dual `32 KB` PSRAM Rings** | Running `fic_core_log` alongside `fic_log_ctrl` wastes PSRAM and writes split `/serial/` + `/logs/` files | Replace `fic_core_log` cleanly with `fic_log_ctrl` and wire Tile 5 `SERIAL` toggle to `fic_log_ctrl_activate_sd()`. |
 | **`remote_cmd_token` in BLE Snapshot** | Leaks HTTP token over BLE and overflows `1024 B` `FICP_MAX_PAYLOAD_LEN` | Keep `remote_cmd_token` strictly in `/settings.json` + portal callbacks; omit from BLE `MSG_STATE_SNAPSHOT_RSP`. |
-| **Static `DRAM0` Headroom (`22%` -> `~23%`)** | Approaching `25%` (`80 KB`) gate risks `ESP_ERR_NO_MEM` under Wi-Fi/BLE | Audit with `xtensa-esp32s3-elf-size -A`, keep `FicLogScratch_t` & rings in PSRAM, verify `[MEM] Post-Setup Heap`. |
+| **Static `DRAM0` Headroom (`22%` -> `~23%`)** | Approaching `25%` (`80 KB`) gate risks `ESP_ERR_NO_MEM` under Wi-Fi/BLE | Audit with `xtensa-esp32s3-elf-size -A`; if `>= 23%` (`> 75 KB`), move `s_stem_cache` (`2.4 KB`) + `s_bnd_pts` (`1.0 KB`) to PSRAM (`+3.47 KB`); keep `FicLogScratch_t` in PSRAM. |
+| **Superseded Compatibility Debt** | Unneeded `MMC5983MA` Rover branches & Schema v1 upgrades add probe/maintenance noise | Retire `MMC5983MA` from `RTK_Rover` (keeping `fic_mmc5983ma` in Core) and drop Schema v1 migration in Phase 4.4. |
 | **Caller Stack Overflow in `rover_printf`** | `4 KB` ESP-IDF event stacks (`arduino_events`/`sys_evt`) panic on `512 B` local buffers | Forward `va_list` directly to zero-stack `fic_log_ctrl_vwrite_raw(fmt, args)` (`Field_Instrument_Core >= v1.3.1`). |
 | **Missed Sync Path for `BOOT_SYNC`** | Retroactive UTC anchor missed when time arrives over `BLE 0x08` or `GNSS` instead of `NTP` | Invoke `fic_log_ctrl_note_clock_sync()` + `fic_device_life_note_utc_valid()` on all 4 paths: `"RTC"`, `"GNSS"`, `"BLE"`, `"NTP"`. |
