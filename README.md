@@ -8,7 +8,7 @@ High-precision handheld and pole-mounted RTK GNSS Waypoint Guidance, Property Pi
 **License:** GNU General Public License v3.0 ([GPLv3](LICENSE))  
 **User Documentation:** [Field User Manual](docs/user_manual.md)  
 **Engineering Review:** [Critical Design Review (CDR)](docs/critical_design_review.md) | [Project Retrospective](docs/project_retrospective.md) | [System Wiring Schematics](docs/schematics/system_wiring_schematics.md) | [Mechanical Enclosure CAD (Option A)](docs/mechanical/cad/README.md) | [E220-900T30S Reference (v3.2)](https://github.com/rguilmet/field-instrument-core/blob/main/docs/e220-reference.md) | [E220 Stage 1 Benchmarks (21 & 30 dBm)](docs/benchmarks/e220_stage1_20261116/README.md)  
-**Architecture & Plans:** [Plan 1 (Archived)](docs/plans/archive/plan_1_shared_core_library_and_token_optimization.md) | [Plan 2: Rover Enhancements & Android Companion](docs/plans/plan_2_rover_enhancements_and_android_companion.md) | [Plan 3: Android Offline Phone GPS & Compass (Complete)](docs/plans/plan_3_android_offline_phone_gps_mode.md) | [Archived Plans (incl. Plan 0)](docs/plans/archive/README.md)
+**Architecture & Plans:** [Plan 1 (Archived)](docs/plans/archive/plan_1_shared_core_library_and_token_optimization.md) | [Plan 2: Rover Enhancements & Android Companion](docs/plans/plan_2_rover_enhancements_and_android_companion.md) | [Plan 3: Android Offline Phone GPS & Compass (Complete)](docs/plans/plan_3_android_offline_phone_gps_mode.md) | [Plan 4: Core Observability & Remote Control (`v0.15.0`)](docs/plans/plan_4_fic_observability_and_remote_control.md) | [Archived Plans (incl. Plan 0)](docs/plans/archive/README.md)
 
 ---
 
