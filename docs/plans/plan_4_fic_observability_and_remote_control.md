@@ -2,7 +2,7 @@
 
 > [!NOTE]
 > **Status:** Proposed Execution Plan (Created December 13, 2026)  
-> **Document Version:** `1.1.0`  
+> **Document Version:** `1.2.0`  
 > **Target Release:** `RTK_Rover v0.14.15 -> v0.15.0` (`Field_Instrument_Core >= v1.3.1`)  
 > **Pilot Reference:** `Differential_Pressure_Meter v0.2.1` (`COM5` verified)  
 > **Core Specification:** [`../../libraries/Field_Instrument_Core/docs/fic_observability_remote_control.md`](../../libraries/Field_Instrument_Core/docs/fic_observability_remote_control.md) (**Spec `v1.1`**)  
@@ -36,7 +36,13 @@ Adopt `Field_Instrument_Core` (`>= v1.3.1`) generalized observability (`FICLOG L
 
 ## 2. Phased Implementation Roadmap
 
+### 2.0 Orchestrator Model & Effort Checkpoint Protocol
+* **Starting Tier:** Start **Phase 4.1** on **`Neon Orchestrator (High)`**.
+* **Phase-Transition Switch Checkpoints:** At any phase boundary where the recommended `Model / Effort:` changes (specifically at the end of **Phase 4.3** before beginning **Phase 4.4**), **stop calling tools**, output a prominent `[MODEL / EFFORT CHECKPOINT]` banner in chat recommending the next setting, and wait for the user's reply so the UI model/effort selector can be switched between turns.
+* **Reverse Escalation Banner:** If an escalation condition triggers during a `Medium`-effort phase (e.g., `DRAM0 >= 23%` PSRAM refactor complications, two consecutive build/verification failures, or a cross-task mutex/heap fault), halt execution, output a reverse `[MODEL / EFFORT CHECKPOINT]` banner recommending a switch back to **`Neon Orchestrator (High)`**, and wait for user confirmation before retrying.
+
 ### Phase 4.1 -- Early-Boot Identity, Zero-Stack `fic_log_ctrl` Migration & UTC Alignment
+**Model / Effort:** `Neon Orchestrator (High)` (early-boot stage-1 sequencing, PSRAM ring consolidation, zero-stack `va_list` safety, 4-path UTC alignment)  
 **Primary Targets:** `RTK_Rover.ino`, `src/storage/serial_logger.{h,cpp}`, `src/um982_driver/um982_driver.cpp`, `src/ble_bridge/ble_bridge.cpp`
 
 1. **Early-Boot Stage 1 (`setup()` line 1):**
@@ -59,6 +65,7 @@ Adopt `Field_Instrument_Core` (`>= v1.3.1`) generalized observability (`FICLOG L
 ---
 
 ### Phase 4.2 -- Birth & Life Forensics, `settings.json` Remote Keys & Portal Guardrails
+**Model / Effort:** `Neon Orchestrator (High)` (lifecycle instrumentation, portal remote-cmd callbacks, BLE `1024 B` secrecy/ceiling guardrail)  
 **Primary Targets:** `RTK_Rover.ino`, `src/settings_manager/settings_manager.{h,cpp}`, `src/rover_sensors/rover_sensors.cpp`, `src/storage/route_logger.cpp`
 
 1. **Lifecycle & Forensic Instrumentation (`fic_device_life`):**
@@ -75,6 +82,7 @@ Adopt `Field_Instrument_Core` (`>= v1.3.1`) generalized observability (`FICLOG L
 ---
 
 ### Phase 4.3 -- On-Screen `REM` Armed Indicator, Command Router & Virtual UI Control
+**Model / Effort:** `Neon Orchestrator (High)` (LVGL 9 `LV_USE_FLOAT = 0` UI overlay, `#define Serial SerialLogger` macro safety, `fic_cmd_router` + `fic_ui_sim` integration)  
 **Primary Targets:** `src/lvgl_port/{lvgl_port.h,ui_header_nav.c}`, `RTK_Rover.ino`, new/local command hook wrappers
 
 1. **On-Screen `REM` Armed Indicator (`src/lvgl_port/ui_header_nav.c`):**
@@ -87,9 +95,21 @@ Adopt `Field_Instrument_Core` (`>= v1.3.1`) generalized observability (`FICLOG L
    * Register logical UI actions via `fic_ui_sim_register_actions()` (tile switching, Tile 0 `[GUIDANCE]`/`[MAP VIEW]`, `A:DEED`/`A:HERE`, `REC`, `CAL MAG`, `TARE`, `WIFI`, `BLE`).
    * Verify `fic_lvgl_port.c`'s built-in `fic_ui_sim_poll_touch()` handles `UI LIST`, `UI TILE`, `UI ACT`, `UI TAP`, and `UI SWIPE` cleanly under `rover_lvgl_lock()`.
 
+> [!IMPORTANT]
+> **`[MODEL / EFFORT CHECKPOINT -- High -> Medium]`**  
+> Upon completing Phase 4.3, **stop calling tools** and print the following banner in chat, waiting for the user's reply before starting Phase 4.4:
+> ```text
+> ================================================================
+> [MODEL / EFFORT CHECKPOINT] Phase 4.3 complete.
+> Recommended setting for Phases 4.4-4.5: Neon Orchestrator (Medium)
+> Switch the model/effort picker now if desired, then reply "proceed".
+> ================================================================
+> ```
+
 ---
 
 ### Phase 4.4 -- Legacy Compatibility Pruning & Resource Reclaim Gates
+**Model / Effort:** `Neon Orchestrator (Medium)` *(pause with a reverse `[MODEL / EFFORT CHECKPOINT]` banner to bump back to `High` if the `DRAM0 >= 23%` PSRAM relocation or pruning hits unexpected build/runtime regressions)*  
 **Primary Targets:** `src/rover_sensors/rover_sensors.cpp`, `src/rover_api.h`, `src/lvgl_port/ui_tile3_compass.c`, `src/settings_manager/settings_manager.cpp`, `src/waypoint_manager/waypoint_csv_store.cpp`, `src/lvgl_port/ui_tile0_map.c`
 
 Trim superseded backward-compatibility layers at this minor boundary while explicitly retaining high-value field compatibility and protecting `DRAM0`/stack margins:
@@ -106,6 +126,7 @@ Trim superseded backward-compatibility layers at this minor boundary while expli
 ---
 
 ### Phase 4.5 -- `60 s` Aggregated KPIs, Build/`DRAM0` Gate, Live Verification & `v0.15.0` Release
+**Model / Effort:** `Neon Orchestrator (Medium)` *(pause with a reverse `[MODEL / EFFORT CHECKPOINT]` banner to bump back to `High` if any live `COM3` gate fails twice or exposes a mutex/heap/stack fault)*  
 **Primary Targets:** `RTK_Rover` build, `user_config.h` (`v0.15.0`), Minor Docs Sync, `COM3` + `fic_debug_cli.py`
 
 1. **`60 s` Aggregated KPIs (`FIC_LOG_AGG`):**
