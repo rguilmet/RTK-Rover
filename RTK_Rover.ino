@@ -43,6 +43,8 @@ static esp_io_expander_handle_t s_io_expander = NULL;
 static FicBoardProfile_t        s_board_cfg   = fic_board_waveshare_s3_35b();
 bool sd_card_mounted = false;
 bool sd_card_use_spi = false;
+uint32_t sd_card_total_mb = 0U;
+uint32_t sd_card_free_mb  = 0U;
 
 static QueueHandle_t roverStateQueue = NULL;
 SET_LOOP_TASK_STACK_SIZE(10 * 1024);
@@ -164,12 +166,11 @@ static void rover_filename_ts_cb(char *buf, size_t max_len)
 
 static uint64_t rover_screenshot_free_kb_cb(fs::FS *fs)
 {
-    if (sd_card_mounted) {
-        if (sd_card_use_spi && fs == &SD) {
-            return (SD.totalBytes() - SD.usedBytes()) / 1024ULL;
-        }
-        if (!sd_card_use_spi && fs == &SD_MMC) {
-            return (SD_MMC.totalBytes() - SD_MMC.usedBytes()) / 1024ULL;
+    if (sd_card_mounted && ((sd_card_use_spi && fs == &SD) || (!sd_card_use_spi && fs == &SD_MMC))) {
+        uint64_t free_b = 0ULL;
+        if (rover_sd_get_space_bytes(nullptr, &free_b)) {
+            sd_card_free_mb = (uint32_t)(free_b / (1024ULL * 1024ULL));
+            return free_b / 1024ULL;
         }
     }
     if (fs == &FFat) {
@@ -730,11 +731,15 @@ void setup()
         const char *typeStr = (cardType == CARD_MMC) ? "MMC" :
                               (cardType == CARD_SD)  ? "SDSC" :
                               (cardType == CARD_SDHC) ? "SDHC" : "UNKNOWN";
-        uint64_t cardSizeMB  = (sd_card_use_spi ? SD.cardSize()   : SD_MMC.cardSize())   / (1024ULL * 1024ULL);
-        uint64_t totalSizeMB = (sd_card_use_spi ? SD.totalBytes() : SD_MMC.totalBytes()) / (1024ULL * 1024ULL);
-        uint64_t usedSizeMB  = (sd_card_use_spi ? SD.usedBytes()  : SD_MMC.usedBytes())  / (1024ULL * 1024ULL);
-        Serial.printf("[STORAGE] MicroSD Ready (%s, %s): Size=%llu MB (Used=%llu MB / Total=%llu MB)\n",
-                      sd_card_use_spi ? "SPI" : "SD_MMC", typeStr, cardSizeMB, usedSizeMB, totalSizeMB);
+        uint64_t cardSizeMB = (sd_card_use_spi ? SD.cardSize() : SD_MMC.cardSize()) / (1024ULL * 1024ULL);
+        uint64_t tot_b = 0ULL, free_b = 0ULL;
+        if (rover_sd_get_space_bytes(&tot_b, &free_b)) {
+            sd_card_total_mb = (uint32_t)(tot_b / (1024ULL * 1024ULL));
+            sd_card_free_mb  = (uint32_t)(free_b / (1024ULL * 1024ULL));
+        }
+        Serial.printf("[STORAGE] MicroSD Ready (%s, %s): Size=%llu MB (Free=%lu MB / Total=%lu MB)\n",
+                      sd_card_use_spi ? "SPI" : "SD_MMC", typeStr, cardSizeMB,
+                      (unsigned long)sd_card_free_mb, (unsigned long)sd_card_total_mb);
     }
 
     // 4. Load Settings, Register Storage & Configure Web Portal, Allocate PSRAM Beam AHRS & CSV Waypoints
@@ -897,6 +902,15 @@ void loop()
                 fic_stat_agg_reset(&s_agg_dram_60s);
                 fic_stat_agg_reset(&s_agg_sv_60s);
                 fic_stat_agg_reset(&s_agg_rtcm_age_60s);
+
+                if (sd_card_mounted && fs_mux != NULL && xSemaphoreTake(fs_mux, pdMS_TO_TICKS(50)) == pdTRUE) {
+                    uint64_t tot_b = 0ULL, free_b = 0ULL;
+                    if (rover_sd_get_space_bytes(&tot_b, &free_b)) {
+                        sd_card_total_mb = (uint32_t)(tot_b / (1024ULL * 1024ULL));
+                        sd_card_free_mb  = (uint32_t)(free_b / (1024ULL * 1024ULL));
+                    }
+                    xSemaphoreGive(fs_mux);
+                }
             }
         }
     }

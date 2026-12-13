@@ -5,6 +5,11 @@ All notable changes to the **RTK Rover** project will be documented in this file
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.15.1] - 2026-12-13
+### Fixed
+- **MicroSD Free-Space & Tile 4 Capacity Readout ([`serial_logger.cpp`](src/storage/serial_logger.cpp), [`RTK_Rover.ino`](RTK_Rover.ino), [`ui_tile4_diagnostics.c`](src/lvgl_port/ui_tile4_diagnostics.c)):** Replaced Arduino-ESP32's `SD_MMC.totalBytes()`/`usedBytes()` calls (which hardcode FatFs drive `"0:"` and misread internal `FFat`'s `9 MB` volume when `FFat` mounts first) with `esp_vfs_fat_info("/sdcard", ...)` via `rover_sd_get_space_bytes()`. Fixes `rover_sd_free_mb_cb()` (`LOGCFG sd on` & `SD_LOG_PAUSE` false low-space trigger), `rover_screenshot_free_kb_cb()`, boot `[STORAGE]` capacity logging, and updates Tile 4 `SYS` Storage card to show cached `Free / Total` GB/MB capacity cleanly.
+- **Verified (`COM3`):** `test_rover_core_math.py v1.7.5` `13/13 OK`; `arduino-cli` `0` warnings (`2,085,210 B` `66%` Flash, `73,980 B` `22%` static `DRAM0`); live `health` exit `0` (`dram_free=61,420 B`, `tasks: loop=2416 lvgl=4004 core0=3568 ui=3008 audio=2280`); `LOGCFG sd on` -> `/logs/session_20261213_205756.log` (`17,870 B`) + `/logs/lifecycle.log` (`247 B`).
+
 ## [v0.15.0] - 2026-12-13
 ### Added
 - **FICLOG L1 Unified Structured Logger (`Phase 4.1`, `Field_Instrument_Core >= v1.3.1`):** Replaced legacy `fic_core_log` with `fic_log_ctrl` (`ws35b`, `/logs/session_*.log`, `/logs/lifecycle.log`, dual `32 KB` PSRAM rings for `LOGDUMP` + SD streaming, `60 s` `FIC_LOG_AGG` KPIs) and zero-stack `rover_printf()` backed by a `320 B` PSRAM line assembly buffer.

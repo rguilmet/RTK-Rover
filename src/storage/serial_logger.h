@@ -47,6 +47,7 @@ bool serial_logger_is_active(void);
 void serial_logger_flush(void);
 const char* serial_logger_get_current_filename(void);
 uint32_t serial_logger_get_bytes_logged(void);
+bool rover_sd_get_space_bytes(uint64_t *total_bytes_out, uint64_t *free_bytes_out);
 int rover_printf(const char *format, ...);
 void serial_logger_set_timestamp_enabled(bool enabled);
 bool serial_logger_is_timestamp_enabled(void);

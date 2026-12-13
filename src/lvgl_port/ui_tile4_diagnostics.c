@@ -344,12 +344,23 @@ void ui_tile4_diagnostics_update(const RoverUIData_t *d, uint32_t now_ms, char *
     }
 
     if (t4_storage_status_lbl) {
-        extern bool sd_card_mounted;
+        extern bool     sd_card_mounted;
+        extern uint32_t sd_card_total_mb;
+        extern uint32_t sd_card_free_mb;
         if (sd_card_mounted) {
-            lv_label_set_text(t4_storage_status_lbl, "Storage: MicroSD Card Ready (Primary)");
+            if (sd_card_total_mb >= 1024U) {
+                snprintf(buf, buf_sz, "Storage: MicroSD Ready (%.1f / %.1f GB free)",
+                         (double)sd_card_free_mb / 1024.0, (double)sd_card_total_mb / 1024.0);
+            } else if (sd_card_total_mb > 0U) {
+                snprintf(buf, buf_sz, "Storage: MicroSD Ready (%lu / %lu MB free)",
+                         (unsigned long)sd_card_free_mb, (unsigned long)sd_card_total_mb);
+            } else {
+                snprintf(buf, buf_sz, "Storage: MicroSD Card Ready (Primary)");
+            }
+            rover_label_set_text_if_changed(t4_storage_status_lbl, buf);
             lv_obj_set_style_text_color(t4_storage_status_lbl, lv_color_hex(0x22D3EE), 0); // Cyan (distinct from ANT1 green #00FF88)
         } else {
-            lv_label_set_text(t4_storage_status_lbl, "Storage: FFat Internal Flash (Fallback)");
+            rover_label_set_text_if_changed(t4_storage_status_lbl, "Storage: FFat Internal Flash (Fallback)");
             lv_obj_set_style_text_color(t4_storage_status_lbl, lv_color_hex(0xFFA500), 0); // Amber
         }
     }
