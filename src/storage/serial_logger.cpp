@@ -6,7 +6,6 @@
 #include <SD.h>
 #include <SD_MMC.h>
 #include <esp_heap_caps.h>
-#include <esp_vfs_fat.h>
 #include <freertos/FreeRTOS.h>
 #include <freertos/semphr.h>
 #include <freertos/task.h>
@@ -25,24 +24,13 @@ static size_t            s_line_len             = 0U;
 static SemaphoreHandle_t s_line_mux             = nullptr;
 static char              s_active_file_cache[80] = {0};
 
-// Query the mounted /sdcard VFS directly; Arduino SD_MMC.totalBytes() hardcodes "0:" (reading FFat when mounted first).
+// Query the mounted /sdcard VFS via Field_Instrument_Core; Arduino SD_MMC.totalBytes() hardcodes "0:".
 extern "C" bool rover_sd_get_space_bytes(uint64_t *total_bytes_out, uint64_t *free_bytes_out)
 {
     if (!sd_card_mounted) {
         return false;
     }
-    uint64_t tot    = 0ULL;
-    uint64_t free_b = 0ULL;
-    if (esp_vfs_fat_info("/sdcard", &tot, &free_b) != ESP_OK || tot == 0ULL || free_b > tot) {
-        return false;
-    }
-    if (total_bytes_out != nullptr) {
-        *total_bytes_out = tot;
-    }
-    if (free_bytes_out != nullptr) {
-        *free_bytes_out = free_b;
-    }
-    return true;
+    return fic_fs_get_space_bytes("/sdcard", total_bytes_out, free_bytes_out);
 }
 
 // Called by fic_log_sd.cpp while fs_mux is already held; never re-take fs_mux here.

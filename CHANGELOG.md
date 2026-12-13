@@ -5,6 +5,10 @@ All notable changes to the **RTK Rover** project will be documented in this file
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.15.2] - 2026-12-13
+### Changed
+- **Shared VFS Free-Space Helper (`Field_Instrument_Core >= v1.3.2`, [`serial_logger.cpp`](src/storage/serial_logger.cpp)):** Replaced the local `esp_vfs_fat_info("/sdcard", ...)` implementation inside `rover_sd_get_space_bytes()` with `fic_fs_get_space_bytes("/sdcard", ...)`, consolidating FAT32 VFS free-space queries across `Field_Instrument_Core` consumers.
+
 ## [v0.15.1] - 2026-12-13
 ### Fixed
 - **MicroSD Free-Space & Tile 4 Capacity Readout ([`serial_logger.cpp`](src/storage/serial_logger.cpp), [`RTK_Rover.ino`](RTK_Rover.ino), [`ui_tile4_diagnostics.c`](src/lvgl_port/ui_tile4_diagnostics.c)):** Replaced Arduino-ESP32's `SD_MMC.totalBytes()`/`usedBytes()` calls (which hardcode FatFs drive `"0:"` and misread internal `FFat`'s `9 MB` volume when `FFat` mounts first) with `esp_vfs_fat_info("/sdcard", ...)` via `rover_sd_get_space_bytes()`. Fixes `rover_sd_free_mb_cb()` (`LOGCFG sd on` & `SD_LOG_PAUSE` false low-space trigger), `rover_screenshot_free_kb_cb()`, boot `[STORAGE]` capacity logging, and updates Tile 4 `SYS` Storage card to show cached `Free / Total` GB/MB capacity cleanly.
