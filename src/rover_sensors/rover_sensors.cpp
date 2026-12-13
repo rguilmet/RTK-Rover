@@ -11,6 +11,7 @@
 #include <stdlib.h>
 #include <esp_heap_caps.h>
 #include <freertos/FreeRTOS.h>
+#include <time.h>
 
 #define MAG_CAL_MAX_SAMPLES 300
 
@@ -43,7 +44,6 @@ static float             s_snapshot_pole_tilt   = 0.0f;
 static float             s_beam_bubble_x_ema    = 0.0f, s_beam_bubble_y_ema = 0.0f;
 static bool              s_beam_bubble_ema_init = false;
 
-static FicMmc5983maData_t s_cached_mag           = {};
 static sen0696_state_t   s_beam_state           = {};
 static Ahrs9DofOutput_t  s_beam_ahrs_out        = {};
 static bool              s_beam_ahrs_has_sample = false;
@@ -154,6 +154,7 @@ static void mag_cal_run_fit(MagCalWizard_t *w, uint32_t now_ms)
                               true);
     }
     mark_settings_dirty();
+    fic_device_life_note_calibration((uint32_t)time(NULL), "MAG_ELLIP");
 
     w->rms_pct      = rms_pct;
     w->progress_pct = 100U;
@@ -368,8 +369,6 @@ extern "C" void rover_sensors_hw_init(void)
 {
     fic_qmi8658_set_log_callback(rover_printf);
     fic_qmi8658_init();
-    fic_mmc5983ma_set_log_callback(rover_printf);
-    (void)fic_mmc5983ma_init_default();
     fic_sen0696_set_log_callback(rover_printf);
     run_beam_10dof_boot_check(&s_boot_10dof);
 }
@@ -461,9 +460,6 @@ extern "C" void rover_sensors_poll_core1(uint32_t now_ms)
             s_snapshot_bubble_y  = s_cached_bubble_y;
             s_snapshot_pole_tilt = imu_pole_tilt;
             portEXIT_CRITICAL(&s_imu_snapshot_mux);
-
-            // Poll outboard MMC5983MA 3-Axis 18-bit AMR Compass as Tier-B fallback when SEN0696 is absent
-            (void)fic_mmc5983ma_poll(s_cached_bubble_y, s_cached_bubble_x, &s_cached_mag);
         }
 
         float gyr_mag = sqrtf(s_cached_gyr[0] * s_cached_gyr[0] +
@@ -603,6 +599,7 @@ extern "C" void rover_sensors_poll_core1(uint32_t now_ms)
             current_settings.pole_tilt_tare_roll_deg  = s_cached_imu_roll;
         }
         mark_settings_dirty();
+        fic_device_life_note_calibration((uint32_t)time(NULL), "TARE_LEVEL");
         play_rover_beep(1800, 80);
     }
 
@@ -612,9 +609,6 @@ extern "C" void rover_sensors_poll_core1(uint32_t now_ms)
         bool  cal_mag_ok = false;
         if (s_beam_10dof_active && s_beam_state.mag_valid && s_beam_ahrs) {
             ahrs_9dof_transform_vec(s_beam_ahrs->cfg.orient_matrix, s_beam_state.mag_ut, cal_mag_raw);
-            cal_mag_ok = true;
-        } else if (s_cached_mag.present && s_cached_mag.valid) {
-            memcpy(cal_mag_raw, s_cached_mag.mag_uT, sizeof(cal_mag_raw));
             cal_mag_ok = true;
         }
         mag_cal_update_wizard(&s_mag_cal_wiz, cal_mag_raw, cal_mag_ok, now_ms);
@@ -636,9 +630,8 @@ extern "C" void rover_sensors_apply_to_ui_state(uint32_t now_ms, RoverUIData_t *
     ui_state->imu_gyr[2]    = s_cached_gyr[2];
 
     // Sensor Priority Hierarchy:
-    // Tier A: Rigid-beam SEN0696 10DOF (I2C1 IO47/48, or I2C0 fallback) + 9-DOF AHRS
-    // Tier B: Legacy MMC5983MA (0x30) + QMI8658 (0x6B)
-    // Tier C: Onboard QMI8658 6-DOF
+    // Tier A: Rigid-beam SEN0696 10DOF (I2C1 IO47/48, or I2C0 bench fallback) + 9-DOF AHRS
+    // Tier B: Onboard QMI8658 6-DOF fallback
     NavHeadingSensorInput_t hdg_in = {};
     hdg_in.tip_lat                  = ui_state->tip_lat;
     hdg_in.tip_lon                  = ui_state->tip_lon;
@@ -659,8 +652,6 @@ extern "C" void rover_sensors_apply_to_ui_state(uint32_t now_ms, RoverUIData_t *
         ui_state->mag_uT[1]           = s_beam_ahrs_out.mag_cal_uT[1];
         ui_state->mag_uT[2]           = s_beam_ahrs_out.mag_cal_uT[2];
         ui_state->mag_total_uT        = s_beam_ahrs_out.mag_norm_uT;
-        ui_state->mag_die_temp_c      = 0.0f;
-        ui_state->mag_set_reset_count = 0U;
 
         hdg_in.yaw_rate_cw_dps       = s_beam_ahrs_out.world_yaw_rate_cw_dps;
         hdg_in.mag_present           = true;
@@ -674,19 +665,17 @@ extern "C" void rover_sensors_apply_to_ui_state(uint32_t now_ms, RoverUIData_t *
     } else {
         ui_state->pole_bubble_x_deg   = s_cached_bubble_x;
         ui_state->pole_bubble_y_deg   = s_cached_bubble_y;
-        ui_state->mag_present         = s_cached_mag.present;
-        ui_state->mag_uT[0]           = s_cached_mag.mag_uT[0];
-        ui_state->mag_uT[1]           = s_cached_mag.mag_uT[1];
-        ui_state->mag_uT[2]           = s_cached_mag.mag_uT[2];
-        ui_state->mag_total_uT        = s_cached_mag.total_uT;
-        ui_state->mag_die_temp_c      = s_cached_mag.die_temp_c;
-        ui_state->mag_set_reset_count = s_cached_mag.set_reset_count;
+        ui_state->mag_present         = false;
+        ui_state->mag_uT[0]           = 0.0f;
+        ui_state->mag_uT[1]           = 0.0f;
+        ui_state->mag_uT[2]           = 0.0f;
+        ui_state->mag_total_uT        = 0.0f;
 
         hdg_in.yaw_rate_cw_dps       = s_cached_gyr[2];
-        hdg_in.mag_present           = s_cached_mag.present;
-        hdg_in.mag_valid             = s_cached_mag.valid;
-        hdg_in.raw_mag_heading_deg   = s_cached_mag.raw_mag_heading_deg;
-        hdg_in.mag_total_uT          = s_cached_mag.total_uT;
+        hdg_in.mag_present           = false;
+        hdg_in.mag_valid             = false;
+        hdg_in.raw_mag_heading_deg   = 0.0f;
+        hdg_in.mag_total_uT          = 0.0f;
     }
 
     float pole_tilt_deg = sqrtf(ui_state->pole_bubble_x_deg * ui_state->pole_bubble_x_deg +

@@ -1,5 +1,7 @@
 #include "lvgl_ui_internal.h"
 #include "esp_timer.h"
+#include <freertos/FreeRTOS.h>
+#include <freertos/task.h>
 #include "../e220_driver/e220_driver.h"
 #include "../rover_power/rover_power.h"
 #include "../ble_bridge/ble_bridge.h"
@@ -12,6 +14,8 @@
 static lv_obj_t *hdr_datetime_lbl = NULL;
 lv_obj_t        *hdr_units_lbl    = NULL;
 static lv_obj_t *hdr_radio_lbl    = NULL;
+static lv_obj_t *hdr_rem_pill     = NULL;
+static lv_obj_t *hdr_rem_lbl      = NULL;
 static lv_obj_t *hdr_batt_lbl     = NULL;
 
 // Row 2: Master Antenna (ANT1)
@@ -41,14 +45,9 @@ static lv_obj_t *tile_csv       = NULL;
 static lv_obj_t *tile_compass   = NULL;
 static lv_obj_t *tile_test      = NULL;
 static lv_obj_t *tile_settings  = NULL;
-static lv_obj_t *nav_screen_lbl = NULL;
-static lv_obj_t *auto_off_modal     = NULL;
-static lv_obj_t *auto_off_modal_lbl = NULL;
-static lv_obj_t *low_batt_modal     = NULL;
-static lv_obj_t *low_batt_modal_lbl = NULL;
-static lv_obj_t *slave_hud_modal    = NULL;
-static lv_obj_t *slave_hud_lbl      = NULL;
+static lv_obj_t *nav_screen_lbl   = NULL;
 volatile uint8_t active_tile_col = 0;
+static volatile int8_t s_pending_tile_idx = -1;
 
 RoverUIData_t s_last_ui_data = {0};
 bool s_has_last_ui_data = false;
@@ -88,6 +87,21 @@ void switch_to_tile_index(uint8_t idx, lv_anim_enable_t anim)
     }
 }
 
+bool rover_select_tile_index(uint8_t idx)
+{
+    if (idx >= 6U) return false;
+    if (rover_lvgl_lock(30)) {
+        switch_to_tile_index(idx, LV_ANIM_OFF);
+        rover_lvgl_unlock();
+        return true;
+    }
+    s_pending_tile_idx = (int8_t)idx;
+    for (int i = 0; i < 20 && s_pending_tile_idx >= 0; i++) {
+        vTaskDelay(pdMS_TO_TICKS(20));
+    }
+    return (active_tile_col == idx);
+}
+
 static void tv_changed_event_cb(lv_event_t *e)
 {
     (void)e;
@@ -120,46 +134,6 @@ static void nav_next_screen_btn_cb(lv_event_t *e)
     switch_to_tile_index(next_idx, LV_ANIM_ON);
     if (current_settings.enable_touch_logging) {
         rover_printf("[TOUCH BTN] 'Next >' screen clicked -> Tile %u (%s)\n", next_idx + 1, kScreenTitles[next_idx]);
-    }
-}
-
-static void auto_off_cancel_cb(lv_event_t *e)
-{
-    (void)e;
-    rover_note_user_activity();
-    play_rover_beep(1800, 40);
-    if (auto_off_modal) {
-        lv_obj_set_hidden(auto_off_modal, true);
-    }
-    if (current_settings.enable_touch_logging) {
-        rover_printf("[POWER] Auto Power-Off countdown cancelled by user tap.\n");
-    }
-}
-
-static void low_batt_dismiss_cb(lv_event_t *e)
-{
-    (void)e;
-    rover_power_dismiss_low_batt_modal();
-    play_rover_beep(1200, 30);
-    if (low_batt_modal) {
-        lv_obj_set_hidden(low_batt_modal, true);
-    }
-    if (current_settings.enable_touch_logging) {
-        rover_printf("[POWER] Low-battery warning modal dismissed by user tap.\n");
-    }
-}
-
-static void slave_reclaim_btn_cb(lv_event_t *e)
-{
-    (void)e;
-    rover_note_user_activity();
-    ble_bridge_reclaim_local();
-    play_rover_beep(1800, 40);
-    if (slave_hud_modal) {
-        lv_obj_set_hidden(slave_hud_modal, true);
-    }
-    if (current_settings.enable_touch_logging) {
-        rover_printf("[BLE] Local control reclaimed via HUD button.\n");
     }
 }
 
@@ -215,6 +189,25 @@ void create_rover_ui(void)
     lv_obj_set_style_text_color(hdr_radio_lbl, lv_color_hex(0x475569), 0);
     lv_obj_set_style_text_font(hdr_radio_lbl, &lv_font_montserrat_12, 0);
     lv_obj_align(hdr_radio_lbl, LV_ALIGN_TOP_RIGHT, -118, 2);
+
+    // Compact magenta REM pill in Wi-Fi/BLE icon slot when HTTP remote control is armed
+    hdr_rem_pill = lv_obj_create(hdr);
+    lv_obj_set_size(hdr_rem_pill, 34, 15);
+    lv_obj_align(hdr_rem_pill, LV_ALIGN_TOP_RIGHT, -106, 1);
+    lv_obj_set_style_radius(hdr_rem_pill, 3, 0);
+    lv_obj_set_style_bg_color(hdr_rem_pill, lv_color_hex(0x4A1259), 0);
+    lv_obj_set_style_bg_opa(hdr_rem_pill, LV_OPA_COVER, 0);
+    lv_obj_set_style_border_color(hdr_rem_pill, lv_color_hex(0xE040FB), 0);
+    lv_obj_set_style_border_width(hdr_rem_pill, 1, 0);
+    lv_obj_set_style_pad_all(hdr_rem_pill, 0, 0);
+    lv_obj_set_scrollbar_mode(hdr_rem_pill, LV_SCROLLBAR_MODE_OFF);
+    lv_obj_set_scrollable(hdr_rem_pill, false);
+    lv_obj_set_hidden(hdr_rem_pill, true);
+    hdr_rem_lbl = lv_label_create(hdr_rem_pill);
+    lv_label_set_text(hdr_rem_lbl, "REM");
+    lv_obj_set_style_text_font(hdr_rem_lbl, &lv_font_montserrat_12, 0);
+    lv_obj_set_style_text_color(hdr_rem_lbl, lv_color_hex(0xF5B7FF), 0);
+    lv_obj_center(hdr_rem_lbl);
 
     hdr_batt_lbl = lv_label_create(hdr);
     lv_label_set_text(hdr_batt_lbl, "100% 4.1V");
@@ -361,129 +354,20 @@ void create_rover_ui(void)
     ui_tile4_diagnostics_create(tile_test);
     ui_tile5_settings_create(tile_settings);
 
-    // 4. Top-Layer 30-Second Auto Power-Off Warning Modal (hidden until active)
-    auto_off_modal = lv_obj_create(lv_layer_top());
-    lv_obj_set_size(auto_off_modal, ROVER_LCD_H_RES, ROVER_LCD_V_RES);
-    lv_obj_align(auto_off_modal, LV_ALIGN_CENTER, 0, 0);
-    lv_obj_set_style_bg_color(auto_off_modal, lv_color_hex(0x000000), 0);
-    lv_obj_set_style_bg_opa(auto_off_modal, LV_OPA_70, 0);
-    lv_obj_set_style_border_width(auto_off_modal, 0, 0);
-    lv_obj_set_style_radius(auto_off_modal, 0, 0);
-    lv_obj_set_style_pad_all(auto_off_modal, 0, 0);
-    lv_obj_set_scrollbar_mode(auto_off_modal, LV_SCROLLBAR_MODE_OFF);
-    lv_obj_set_scrollable(auto_off_modal, false);
-    lv_obj_set_clickable(auto_off_modal, true);
-    lv_obj_add_event_cb(auto_off_modal, auto_off_cancel_cb, LV_EVENT_PRESSED, NULL);
-
-    lv_obj_t *ao_card = lv_obj_create(auto_off_modal);
-    lv_obj_set_size(ao_card, 296, 124);
-    lv_obj_center(ao_card);
-    lv_obj_set_style_bg_color(ao_card, lv_color_hex(0x7F1D1D), 0);
-    lv_obj_set_style_border_color(ao_card, lv_color_hex(0xF59E0B), 0);
-    lv_obj_set_style_border_width(ao_card, 3, 0);
-    lv_obj_set_style_radius(ao_card, 10, 0);
-    lv_obj_set_style_pad_all(ao_card, 10, 0);
-    lv_obj_set_scrollbar_mode(ao_card, LV_SCROLLBAR_MODE_OFF);
-    lv_obj_set_scrollable(ao_card, false);
-    lv_obj_set_clickable(ao_card, true);
-    lv_obj_add_event_cb(ao_card, auto_off_cancel_cb, LV_EVENT_PRESSED, NULL);
-
-    auto_off_modal_lbl = lv_label_create(ao_card);
-    lv_obj_set_width(auto_off_modal_lbl, 272);
-    lv_label_set_long_mode(auto_off_modal_lbl, LV_LABEL_LONG_WRAP);
-    lv_label_set_text(auto_off_modal_lbl, "AUTO POWER-OFF IN 30s\n\nTAP ANYWHERE TO CANCEL");
-    lv_obj_set_style_text_color(auto_off_modal_lbl, lv_color_hex(0xFFFFFF), 0);
-    lv_obj_set_style_text_font(auto_off_modal_lbl, &lv_font_montserrat_16, 0);
-    lv_obj_set_style_text_align(auto_off_modal_lbl, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_center(auto_off_modal_lbl);
-
-    lv_obj_set_hidden(auto_off_modal, true);
-
-    // 5. Top-Layer Proactive Low-Battery (< 3.40V) Data-Loss Protection Modal
-    low_batt_modal = lv_obj_create(lv_layer_top());
-    lv_obj_set_size(low_batt_modal, ROVER_LCD_H_RES, ROVER_LCD_V_RES);
-    lv_obj_align(low_batt_modal, LV_ALIGN_CENTER, 0, 0);
-    lv_obj_set_style_bg_color(low_batt_modal, lv_color_hex(0x000000), 0);
-    lv_obj_set_style_bg_opa(low_batt_modal, LV_OPA_70, 0);
-    lv_obj_set_style_border_width(low_batt_modal, 0, 0);
-    lv_obj_set_style_radius(low_batt_modal, 0, 0);
-    lv_obj_set_style_pad_all(low_batt_modal, 0, 0);
-    lv_obj_set_scrollbar_mode(low_batt_modal, LV_SCROLLBAR_MODE_OFF);
-    lv_obj_set_scrollable(low_batt_modal, false);
-    lv_obj_set_clickable(low_batt_modal, true);
-    lv_obj_add_event_cb(low_batt_modal, low_batt_dismiss_cb, LV_EVENT_PRESSED, NULL);
-
-    lv_obj_t *lb_card = lv_obj_create(low_batt_modal);
-    lv_obj_set_size(lb_card, 296, 144);
-    lv_obj_center(lb_card);
-    lv_obj_set_style_bg_color(lb_card, lv_color_hex(0x7F1D1D), 0);
-    lv_obj_set_style_border_color(lb_card, lv_color_hex(0xEF4444), 0);
-    lv_obj_set_style_border_width(lb_card, 3, 0);
-    lv_obj_set_style_radius(lb_card, 10, 0);
-    lv_obj_set_style_pad_all(lb_card, 10, 0);
-    lv_obj_set_scrollbar_mode(lb_card, LV_SCROLLBAR_MODE_OFF);
-    lv_obj_set_scrollable(lb_card, false);
-    lv_obj_set_clickable(lb_card, true);
-    lv_obj_add_event_cb(lb_card, low_batt_dismiss_cb, LV_EVENT_PRESSED, NULL);
-
-    low_batt_modal_lbl = lv_label_create(lb_card);
-    lv_obj_set_width(low_batt_modal_lbl, 272);
-    lv_label_set_long_mode(low_batt_modal_lbl, LV_LABEL_LONG_WRAP);
-    lv_label_set_text(low_batt_modal_lbl, "LOW BATTERY (<3.40V)\nSD LOGS & SETTINGS SAVED\nPLUG USB OR SWAP BATTERY\nTAP TO DISMISS");
-    lv_obj_set_style_text_color(low_batt_modal_lbl, lv_color_hex(0xFFFFFF), 0);
-    lv_obj_set_style_text_font(low_batt_modal_lbl, &lv_font_montserrat_14, 0);
-    lv_obj_set_style_text_align(low_batt_modal_lbl, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_center(low_batt_modal_lbl);
-
-    lv_obj_set_hidden(low_batt_modal, true);
-
-    // 6. Top-Layer Companion Slave Mode Overlay w/ Instant [LOCAL CONTROL] Reclaim
-    slave_hud_modal = lv_obj_create(lv_layer_top());
-    lv_obj_set_size(slave_hud_modal, ROVER_LCD_H_RES, ROVER_LCD_V_RES);
-    lv_obj_align(slave_hud_modal, LV_ALIGN_CENTER, 0, 0);
-    lv_obj_set_style_bg_color(slave_hud_modal, lv_color_hex(0x000000), 0);
-    lv_obj_set_style_bg_opa(slave_hud_modal, LV_OPA_80, 0);
-    lv_obj_set_style_border_width(slave_hud_modal, 0, 0);
-    lv_obj_set_style_radius(slave_hud_modal, 0, 0);
-    lv_obj_set_scrollbar_mode(slave_hud_modal, LV_SCROLLBAR_MODE_OFF);
-    lv_obj_set_scrollable(slave_hud_modal, false);
-
-    lv_obj_t *sh_card = lv_obj_create(slave_hud_modal);
-    lv_obj_set_size(sh_card, 288, 210);
-    lv_obj_center(sh_card);
-    lv_obj_set_style_bg_color(sh_card, lv_color_hex(0x0F172A), 0);
-    lv_obj_set_style_border_color(sh_card, lv_color_hex(0x22D3EE), 0);
-    lv_obj_set_style_border_width(sh_card, 2, 0);
-    lv_obj_set_style_radius(sh_card, 12, 0);
-    lv_obj_set_scrollbar_mode(sh_card, LV_SCROLLBAR_MODE_OFF);
-
-    slave_hud_lbl = lv_label_create(sh_card);
-    lv_obj_set_width(slave_hud_lbl, 260);
-    lv_label_set_long_mode(slave_hud_lbl, LV_LABEL_LONG_WRAP);
-    lv_label_set_text(slave_hud_lbl, "COMPANION SLAVE MODE\nControlled by Phone\nWait...");
-    lv_obj_set_style_text_color(slave_hud_lbl, lv_color_hex(0xE2E8F0), 0);
-    lv_obj_set_style_text_font(slave_hud_lbl, &lv_font_montserrat_14, 0);
-    lv_obj_set_style_text_align(slave_hud_lbl, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_align(slave_hud_lbl, LV_ALIGN_TOP_MID, 0, 12);
-
-    lv_obj_t *sh_btn = lv_button_create(sh_card);
-    lv_obj_set_size(sh_btn, 224, 52);
-    lv_obj_align(sh_btn, LV_ALIGN_BOTTOM_MID, 0, -10);
-    lv_obj_set_style_bg_color(sh_btn, lv_color_hex(0x107C41), 0);
-    lv_obj_set_style_radius(sh_btn, 8, 0);
-    lv_obj_add_event_cb(sh_btn, slave_reclaim_btn_cb, LV_EVENT_CLICKED, NULL);
-    lv_obj_t *sh_btn_lbl = lv_label_create(sh_btn);
-    lv_label_set_text(sh_btn_lbl, "LOCAL CONTROL");
-    lv_obj_set_style_text_font(sh_btn_lbl, &lv_font_montserrat_16, 0);
-    lv_obj_center(sh_btn_lbl);
-
-    lv_obj_set_hidden(slave_hud_modal, true);
+    ui_overlays_create();
 }
 
 void update_rover_ui(const RoverUIData_t *d)
 {
     if (!d) return;
     if (!rover_lvgl_lock(100)) return;
+
+    int8_t pend_tile = s_pending_tile_idx;
+    if (pend_tile >= 0 && pend_tile < 6) {
+        switch_to_tile_index((uint8_t)pend_tile, LV_ANIM_OFF);
+        s_pending_tile_idx = -1;
+    }
+    ui_tile0_drain_pending_actions();
 
     s_last_ui_data = *d;
     s_has_last_ui_data = true;
@@ -561,6 +445,40 @@ void update_rover_ui(const RoverUIData_t *d)
             }
             lv_label_set_text(hdr_radio_lbl, sym);
             lv_obj_set_style_text_color(hdr_radio_lbl, lv_color_hex(col), 0);
+        }
+    }
+
+    // Row 1 & Perimeter Frame: Magenta REM armed indicator + 400 ms RX flash
+    {
+        const bool rem_armed     = fic_web_portal_is_remote_cmd_armed();
+        const uint32_t rx_ms     = rover_get_last_remote_cmd_rx_ms();
+        const bool rem_flash     = rem_armed && (rx_ms != 0U) && ((now_ms - rx_ms) < 400U);
+        const int rem_state      = !rem_armed ? 0 : (rem_flash ? 2 : 1);
+        static int s_last_rem_state = -1;
+        if (rem_state != s_last_rem_state) {
+            s_last_rem_state = rem_state;
+            if (rem_state == 0) {
+                if (hdr_rem_pill)     lv_obj_set_hidden(hdr_rem_pill, true);
+                ui_overlays_set_rem_border_visible(false);
+                if (hdr_radio_lbl)    lv_obj_set_hidden(hdr_radio_lbl, false);
+            } else {
+                if (hdr_radio_lbl)    lv_obj_set_hidden(hdr_radio_lbl, true);
+                if (hdr_rem_pill)     lv_obj_set_hidden(hdr_rem_pill, false);
+                ui_overlays_set_rem_border_visible(true);
+                if (rem_state == 2) {
+                    if (hdr_rem_pill) {
+                        lv_obj_set_style_bg_color(hdr_rem_pill, lv_color_hex(0xE040FB), 0);
+                        lv_obj_set_style_border_color(hdr_rem_pill, lv_color_hex(0xFFFFFF), 0);
+                    }
+                    if (hdr_rem_lbl) lv_obj_set_style_text_color(hdr_rem_lbl, lv_color_hex(0xFFFFFF), 0);
+                } else {
+                    if (hdr_rem_pill) {
+                        lv_obj_set_style_bg_color(hdr_rem_pill, lv_color_hex(0x4A1259), 0);
+                        lv_obj_set_style_border_color(hdr_rem_pill, lv_color_hex(0xE040FB), 0);
+                    }
+                    if (hdr_rem_lbl) lv_obj_set_style_text_color(hdr_rem_lbl, lv_color_hex(0xF5B7FF), 0);
+                }
+            }
         }
     }
 
@@ -658,7 +576,7 @@ void update_rover_ui(const RoverUIData_t *d)
                 hdg_badge_col = lv_palette_main(LV_PALETTE_AMBER);
             } else if (d->heading_source == HDG_SRC_COMP) {
                 hdg_badge_str = "HDG CMP";
-                hdg_badge_col = lv_color_hex(0x14B8A6); // Vivid Teal for 9-DOF MMC5983MA Compass
+                hdg_badge_col = lv_color_hex(0x14B8A6); // Vivid Teal for 9-DOF SEN0696 Compass
             } else if (d->heading_source == HDG_SRC_GYRO) {
                 hdg_badge_str = "HDG GYRO";
                 hdg_badge_col = lv_palette_main(LV_PALETTE_AMBER);
@@ -729,49 +647,7 @@ void update_rover_ui(const RoverUIData_t *d)
     ui_tile3_compass_update(d, buf, sizeof(buf));
     ui_tile4_diagnostics_update(d, now_ms, buf, sizeof(buf));
     ui_tile5_settings_update(d, buf, sizeof(buf));
-
-    if (auto_off_modal && auto_off_modal_lbl) {
-        if (d->auto_off_countdown_s > 0) {
-            snprintf(buf, sizeof(buf), "AUTO POWER-OFF IN %us\n\nTAP ANYWHERE TO CANCEL",
-                     (unsigned int)d->auto_off_countdown_s);
-            lv_label_set_text(auto_off_modal_lbl, buf);
-            lv_obj_set_hidden(auto_off_modal, false);
-            if (low_batt_modal)  lv_obj_set_hidden(low_batt_modal, true);
-            if (slave_hud_modal) lv_obj_set_hidden(slave_hud_modal, true);
-        } else {
-            lv_obj_set_hidden(auto_off_modal, true);
-            const bool show_low_batt = (low_batt_modal && low_batt_modal_lbl &&
-                                        d->low_batt_warning && rover_power_should_show_low_batt_modal());
-            if (show_low_batt) {
-                snprintf(buf, sizeof(buf),
-                         "LOW BATTERY (%.2fV / %u%%)\n%s\nPLUG USB OR SWAP BATTERY\nTAP TO DISMISS",
-                         d->battery_voltage,
-                         (unsigned int)d->battery_percent,
-                         d->low_batt_logs_flushed ? "SD LOGS & SETTINGS SAVED" : "FLUSHING SD LOGS...");
-                lv_label_set_text(low_batt_modal_lbl, buf);
-                lv_obj_set_hidden(low_batt_modal, false);
-                if (slave_hud_modal) lv_obj_set_hidden(slave_hud_modal, true);
-            } else {
-                if (low_batt_modal) lv_obj_set_hidden(low_batt_modal, true);
-                if (slave_hud_modal && slave_hud_lbl) {
-                    if (ble_bridge_is_slave_dimmed()) {
-                        const char *fx = (d->fix_type == GNSS_FIX_RTK_FIXED) ? "RTK FIX" :
-                                         (d->fix_type == GNSS_FIX_RTK_FLOAT) ? "RTK FLT" :
-                                         (d->fix_type == GNSS_FIX_DGPS)      ? "DGPS" :
-                                         (d->fix_type == GNSS_FIX_SINGLE)    ? "SINGLE" : "NO FIX";
-                        snprintf(buf, sizeof(buf),
-                                 "COMPANION SLAVE MODE\n%s | SV:%u\n%s\nTap button to reclaim control",
-                                 fx, (unsigned)d->num_sats,
-                                 route_logger_is_active() ? "REC: ON" : "REC: OFF");
-                        rover_label_set_text_if_changed(slave_hud_lbl, buf);
-                        lv_obj_set_hidden(slave_hud_modal, false);
-                    } else {
-                        lv_obj_set_hidden(slave_hud_modal, true);
-                    }
-                }
-            }
-        }
-    }
+    ui_overlays_update(d, buf, sizeof(buf));
 
     rover_lvgl_unlock();
 }

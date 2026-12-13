@@ -159,9 +159,15 @@ extern lv_obj_t *t3_tare_lbl;
 // ui_header_nav.c
 void switch_to_tile_index(uint8_t idx, lv_anim_enable_t anim);
 
+// ui_overlays.c
+void ui_overlays_create(void);
+void ui_overlays_set_rem_border_visible(bool visible);
+void ui_overlays_update(const RoverUIData_t *d, char *buf, size_t buf_sz);
+
 // ui_tile0_guidance.c
 void ui_tile0_create(lv_obj_t *parent);
 void ui_tile0_update(const RoverUIData_t *d, char *buf, size_t buf_sz);
+void ui_tile0_drain_pending_actions(void);
 void update_t0_target_label(void);
 void refresh_t0_guidance_readout_immediately(void);
 

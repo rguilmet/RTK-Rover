@@ -2,8 +2,8 @@
 
 High-precision handheld and pole-mounted RTK GNSS Waypoint Guidance, Property Pin Seeker, Field Survey Logger, and Dual-Antenna Moving-Baseline Compass built on the **Waveshare ESP32-S3-Touch-LCD-3.5B**, **Holybro H-RTK Unicore UM982**, and **Ebyte E220-900T30S** 900MHz LoRa transceiver.
 
-**Firmware Version:** `v0.14.15`  
-**Shared Core Dependency:** [`Field_Instrument_Core`](https://github.com/rguilmet/field-instrument-core) (`>= v1.2.11`, install into `Arduino/libraries/Field_Instrument_Core`; standalone self-contained snapshot preserved at Git tag `v0.10.10`)  
+**Firmware Version:** `v0.15.0`  
+**Shared Core Dependency:** [`Field_Instrument_Core`](https://github.com/rguilmet/field-instrument-core) (`>= v1.3.1`, install into `Arduino/libraries/Field_Instrument_Core`; standalone self-contained snapshot preserved at Git tag `v0.10.10`)  
 **Hardware Reference Library:** [`Field_Instrument_Reference`](https://github.com/rguilmet/field-instrument-reference) (centralized vendor datasheets & technical articles)  
 **License:** GNU General Public License v3.0 ([GPLv3](LICENSE))  
 **User Documentation:** [Field User Manual](docs/user_manual.md)  
@@ -30,6 +30,7 @@ High-precision handheld and pole-mounted RTK GNSS Waypoint Guidance, Property Pi
 * **Real-Time `RoverAudio`, Lock-Free Screenshots & Internal `DRAM0` Conservation (`v0.7.5 - v0.7.7`, `v0.10.3 - v0.10.4`):** Priority-4 `RoverAudio` (`< 1 ms` ES8311 chirps), `0 ms` same-frame target updates, Priority-1 `loop()` signed 5s debounce + smart `FFat` skip, Octal PSRAM offload (`~154-158 KB` free internal SRAM, `20%` static `DRAM0`), 18-clock GPIO `SCL` UPS bus-clear, and lock-free PSRAM framebuffer BMP screenshots (`2`-row internal DMA buffer, `FFat` fallback, `2600 Hz` verified chime).
 
 * **Native Android Companion (`RTK-Rover-Mobile v0.5.23`) & Standalone Offline Mode (`Plan 2 & Plan 3 Complete`):** 6-tab Kotlin + Jetpack Compose companion (`Setup`, `Map`/`GIS`, `Guide`/`NAV`, `Pins`/`PIN`, `Waypoints`/`WP`, `Level`/`CMP`) built on `fic-ble-sdk` (`FICP v1.0.0`, BLE 5.0 `MTU 517`, Cellular NTRIP failover to `STREAM_RX`, `Room` SQLite QC field book). When Rover BLE is disconnected (`ROVER OFFLINE`), Plan 3's pure-SDK `PhoneLocationCompassProvider` (`LocationManager` + `SensorManager` + `GeomagneticField`, zero Play Services) powers `Map`, `Guide`, pocketed Audio FGS, `Level`, and `WP` captures (`PHONE_GPS` + `h_acc_m` CSV/GeoJSON provenance) with Dodger Blue `"P"` markers while locking `Pins` QC logging strictly to BLE Rover RTK.
+* **Structured FICLOG L1 Telemetry, Lifecycle & Virtual-UI CLI (`v0.15.0`):** Adopts `Field_Instrument_Core >= v1.3.1` (`fic_log_ctrl`, `fic_device_life`, `fic_cmd_router`, `fic_ui_sim`) for `/logs/session_*.log` + `/logs/lifecycle.log` SD streaming (`60 s` `FIC_LOG_AGG` KPIs), USB CDC `STATUS`/`HEALTH`/`LIFE`/`STACK`/`UI`/`SHOT` inspection (`fic_debug_cli.py`), and opt-in token-authenticated HTTP `/api/cmd` with magenta `REM` badge/border indication.
 
 ---
 
@@ -74,7 +75,7 @@ The user interface is optimized for high-contrast sunlight readability on the Wa
 | **GNSS Module** | **Holybro H-RTK Unicore UM982** | Dual-antenna multi-band RTK GNSS receiver (GPS L1/L2/L5, GLONASS G1/G2, Galileo E1/E5a/E5b, BeiDou B1I/B2I/B3I). |
 | **Antennas** | **Dual Helix / Patch GNSS Antennas** | Separated by `55.5 cm` along a lightweight rigid T-bar crossbar. |
 | **RTCM Radio** | **Ebyte E220-900T30S** | 900MHz LoRa UART transceiver module (`30 dBm` / `1 W` max power). |
-| **Beam 10-DOF IMU** | **DFRobot Gravity `SEN0696`** | External `BMI323` 6-DOF + `BMM350` mag + `BMP581` baro (`0x4A`) isolated on `I2C1` (`GPIO 47/48`) w/ auto `I2C0` fallback; optional legacy `MMC5983MA` (`0x30`) on `I2C0`. |
+| **Beam 10-DOF IMU** | **DFRobot Gravity `SEN0696`** | External `BMI323` 6-DOF + `BMM350` mag + `BMP581` baro (`0x4A`) isolated on `I2C1` (`GPIO 47/48`) w/ auto `I2C0` bench fallback. |
 
 ---
 

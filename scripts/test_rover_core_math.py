@@ -13,7 +13,7 @@ import sys
 import unittest
 
 __filename__ = os.path.basename(__file__)
-__version__ = "v1.7.4"
+__version__ = "v1.7.5"
 
 ROVER_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 CORE_ROOT = os.path.abspath(os.path.join(ROVER_ROOT, "..", "libraries", "Field_Instrument_Core"))
@@ -420,13 +420,13 @@ class RoverCoreMathTests(unittest.TestCase):
             pwr_cpp = fh.read()
         with open(os.path.join(ROVER_ROOT, "RTK_Rover.ino"), "r", encoding="utf-8") as fh:
             ino_txt = fh.read()
-        with open(os.path.join(ROVER_ROOT, "src", "lvgl_port", "ui_header_nav.c"), "r", encoding="utf-8") as fh:
-            hdr_txt = fh.read()
+        with open(os.path.join(ROVER_ROOT, "src", "lvgl_port", "ui_overlays.c"), "r", encoding="utf-8") as fh:
+            ovl_txt = fh.read()
         self.assertIn("ROVER_LOW_BATT_THRESH_V", pwr_h)
         self.assertIn("rover_power_service_deferred_flush", pwr_cpp)
         self.assertIn("waypoint_flush_pending_survey_csv()", pwr_cpp)
         self.assertIn("rover_power_service_deferred_flush()", ino_txt)
-        self.assertIn("low_batt_modal", hdr_txt)
+        self.assertIn("low_batt_modal", ovl_txt)
 
     def test_phase23b_ble_bridge_and_f11_portal_guards(self):
         import json

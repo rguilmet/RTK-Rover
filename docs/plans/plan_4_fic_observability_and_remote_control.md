@@ -1,9 +1,9 @@
 # Plan 4: Field_Instrument_Core v1.3.1 Generalized Observability, FICLOG L1 & Remote Control (`v0.15.0`)
 
 > [!NOTE]
-> **Status:** Proposed Execution Plan (Created December 13, 2026)  
-> **Document Version:** `1.2.1`  
-> **Target Release:** `RTK_Rover v0.14.15 -> v0.15.0` (`Field_Instrument_Core >= v1.3.1`)  
+> **Status:** COMPLETE (`v0.15.0`, Verified on `COM3` & `ci_compile_all.ps1 -Target All` December 13, 2026)  
+> **Document Version:** `1.3.0`  
+> **Target Release:** `RTK_Rover v0.15.0` (`Field_Instrument_Core >= v1.3.1`)  
 > **Pilot Reference:** `Differential_Pressure_Meter v0.2.1` (`COM5` verified)  
 > **Core Specification:** [`../../libraries/Field_Instrument_Core/docs/fic_observability_remote_control.md`](../../libraries/Field_Instrument_Core/docs/fic_observability_remote_control.md) (**Spec `v1.1`**)  
 > **Related Plans:** [`plan_2_rover_enhancements_and_android_companion.md`](plan_2_rover_enhancements_and_android_companion.md) | [`plan_3_android_offline_phone_gps_mode.md`](plan_3_android_offline_phone_gps_mode.md)
@@ -145,6 +145,12 @@ Trim superseded backward-compatibility layers at this minor boundary while expli
    * **Gate F4 (BLE FICP v1.0 Coexistence):** Verify paired `RTK-Rover-Mobile v0.5.23` BLE telemetry/NTRIP and `BLE <-> Wi-Fi` toggle cleanly.
 4. **Tiered Minor Release Sync (`v0.15.0`) & Plan Closure:**
    * Update `CHANGELOG.md`, `README.md`, `docs/project_overview.md`, `docs/user_manual.md`, `docs/critical_design_review.md` (if needed), archive completed Plans 2, 3, and 4 as appropriate at milestone sign-off, refresh `.agents/session_handoff.md`, run `python RTK_Rover/scripts/check_secrets.py` (`[PASS] 100% CLEAN`), and push `v0.15.0` to `origin/master`.
+
+### Verification Results (`v0.15.0`, December 13, 2026)
+* **`test_rover_core_math.py v1.7.5`:** `13/13 OK` (`src/` file line/byte/ASCII hygiene + C++17 syntax check passed).
+* **Build (`--warnings default`):** `0` compiler warnings, Flash `2,084,970 B (66%)`, static `DRAM0` `73,972 B (22%)` (well under `<= 25%` / `80 KB` gate; PSRAM reclaim gate not triggered).
+* **`ci_compile_all.ps1 -Target All`:** `[PASS] CI verification complete (All)` across `CoreSmoke_35B` (`54%`/`17%`), `RTK_Rover` (`66%`/`22%`), `Magnetic_Field_Scanner` (`52%`/`17%`), and `Differential_Pressure_Meter` (`56%`/`16%`).
+* **Live `COM3` (`fic_debug_cli.py v1.0.0`):** `health` exit `0` (`dram_free=64,320 B`, `dram_largest=31,732 B`, `i2c0_err=0`, `i2c1_err=0`, `tasks: loop=2676 lvgl=4168 core0=3732 ui=4108 audio=2272`), `LIFE` (`dev=B81F3FD63250`, `i2c_mask=0x7F`), `LOGDUMP`, `UI LIST`, `UI TILE 3` <-> `UI TILE 0`, `UI ACT MODE`, `UI TAP`/`UI SWIPE`, `SHOT` (`460,854 B`), `STATUS`, `LS`, `E220`, `RTCM`, `BLE ON`, and Gate F3 Wi-Fi (`GET /api/health` HTTP `200`, `POST /api/cmd` HTTP `403` when `remote_cmd_enabled=false`). (`LOGCFG sd on` verified the `FIC_SD_MIN_FREE_MB = 64 MB` pause guard when the bench SD volume reported `Total=9 MB / Used=0 MB`.)
 
 ---
 

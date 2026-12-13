@@ -139,6 +139,7 @@ extern "C" void rover_power_flush_all_logs(void)
         settings_dirty = false;
         save_settings();
     }
+    fic_device_life_commit_nvs();
     if (serial_logger_is_active()) serial_logger_stop();
 }
 

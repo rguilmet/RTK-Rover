@@ -75,6 +75,8 @@ struct SystemSettings {
     bool     ble_enabled;               // Field default true: FICP BLE 5.0 ON, Wi-Fi OFF
     char     ap_ssid[33];               // SoftAP SSID (persisted in /settings.json)
     char     ap_password[65];           // SoftAP WPA2 passphrase (>= 8 chars; empty -> per-unit MAC fallback)
+    bool     remote_cmd_enabled;        // Opt-in HTTP POST /api/cmd remote control (default false)
+    char     remote_cmd_token[64];      // Optional X-FIC-Token shared secret (default "", never sent over BLE)
 };
 
 extern struct SystemSettings current_settings;
@@ -94,6 +96,8 @@ void mark_settings_dirty(void);
 bool settings_lock(uint32_t timeout_ms);
 void settings_unlock(void);
 void settings_get_snapshot(struct SystemSettings *out);
+bool settings_is_remote_cmd_enabled(void);
+bool settings_get_remote_cmd_token(char *token_out, size_t token_sz);
 
 #ifdef __cplusplus
 }

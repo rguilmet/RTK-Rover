@@ -33,6 +33,14 @@ uint8_t rover_get_active_tile_index(void);
 // Returns Tile 0 navigation mode (0 = Unified Guidance, 1 = Map View)
 uint8_t rover_get_tile0_nav_mode(void);
 
+// Last millis() timestamp of an incoming remote command (HTTP/non-SER), defined in RTK_Rover.ino
+uint32_t rover_get_last_remote_cmd_rx_ms(void);
+
+// Lock-safe UI navigation & Tile 0 action helpers (used by fic_cmd_router & fic_ui_sim)
+bool    rover_select_tile_index(uint8_t idx);
+uint8_t rover_set_tile0_nav_mode(int mode_arg);     // -1 = toggle, 0 = GUIDANCE, 1 = MAP VIEW
+bool    rover_set_tile0_anchor_mode(int mode_arg);  // -1 = toggle, 0 = DEED, 1 = HERE (returns true if DIRECT HERE)
+
 void create_rover_ui(void);
 void update_rover_ui(const RoverUIData_t *data);
 void refresh_waypoint_table_ui(void);

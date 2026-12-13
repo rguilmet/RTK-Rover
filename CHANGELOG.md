@@ -5,6 +5,22 @@ All notable changes to the **RTK Rover** project will be documented in this file
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.15.0] - 2026-12-13
+### Added
+- **FICLOG L1 Unified Structured Logger (`Phase 4.1`, `Field_Instrument_Core >= v1.3.1`):** Replaced legacy `fic_core_log` with `fic_log_ctrl` (`ws35b`, `/logs/session_*.log`, `/logs/lifecycle.log`, dual `32 KB` PSRAM rings for `LOGDUMP` + SD streaming, `60 s` `FIC_LOG_AGG` KPIs) and zero-stack `rover_printf()` backed by a `320 B` PSRAM line assembly buffer.
+- **Persistent Device Lifecycle & UTC Stamp Wiring (`Phases 4.1 - 4.2`):** Integrated NVS-backed `fic_device_life` (`DEV`/`BOOT`/`PHASE`/`OP`/`CAL`/`FAULT`/`SHUTDOWN` records) with Stage-1 early-boot registration (`fic_device_life_set_defer_nvs(true)`), `RTC` / `NTP` / `GNSS` / `BLE` UTC sync hooks, clean shutdown NVS commits, and `i2c_mask` / `SHOT` / `REC` / `CAL` instrumentation.
+- **USB Serial & Authenticated HTTP Command Router (`Phase 4.3`):** Added `fic_cmd_router` + `fic_ui_sim` via [`rover_diag.cpp`](src/diag/rover_diag.cpp) with Flash-resident Rover commands (`STATUS`, `TELEM`, `FIX`, `E220`, `RTCM`, `TILE`, `WP`, `REC`, `WIFI`, `BLE`) and virtual UI actions (`NEXT`, `PREV`, `TILE`, `MODE`, `ANCHOR`, `REC`, `CAL_MAG`, `TARE`, `WIFI`, `BLE`, `SHOT`). Added Priority-2 `update_rover_ui()` pending-action dispatch for non-starving `UI TILE` / `UI ACT MODE` / `UI ACT ANCHOR` execution.
+- **`REM` Remote Control Telemetry Indicator (`Phase 4.3`):** Added magenta `#E040FB` Row 1 `REM` badge + `2 px` top-layer screen frame (`400 ms` RX pulse) and opted-in HTTP remote settings (`remote_cmd_enabled=false`, `remote_cmd_token=""`, excluded from BLE `MSG_STATE_SNAPSHOT_RSP` and serial logs).
+
+### Changed
+- **Legacy Cleanup (`Phase 4.4`):** Retired legacy onboard `MMC5983MA` fallback from `RTK_Rover` (standardizing on external `I2C1` `SEN0696` with automatic `I2C0` bench fallback; keeping `fic_mmc5983ma` intact in `Field_Instrument_Core` for `Magnetic_Field_Scanner`) and retired Schema v1->v2 settings migration while preserving Schema v2 JSON and `19`/`20`-col CSV support.
+- **USB HWCDC & Stack Sizing (`Phase 4.5`):** Set `Serial.setTxTimeoutMs(20)` (preventing `256 B` USB HWCDC truncation on long `HEALTH` JSON / `[TELEM]` lines), `SET_LOOP_TASK_STACK_SIZE(10 * 1024)`, extracted `ui_overlays.c` from `ui_header_nav.c` to keep every `src/` file `<= 800` lines, and queried `"FicAudio"` HWM accurately in `STACK`.
+
+### Verified
+- `test_rover_core_math.py v1.7.5`: `13/13 OK`; `ci_compile_all.ps1 -Target All`: `[PASS]` across `CoreSmoke_35B`, `RTK_Rover`, `Magnetic_Field_Scanner`, and `Differential_Pressure_Meter`.
+- `RTK_Rover` build (`--warnings default`): `0` warnings, Flash `2,084,970 B (66%)`, static `DRAM0` `73,972 B (22%)`.
+- Live `COM3` (`fic_debug_cli.py v1.0.0`): `health` exit `0` (`dram_free=64,320 B`, `i2c0_err=0`, `i2c1_err=0`, `tasks: loop=2676 lvgl=4168 core0=3732 ui=4108 audio=2272`), `UI TILE 3/0`, `UI ACT MODE`, `UI TAP`/`SWIPE`, `SHOT` (`460,854 B`), Gate F3 `GET /api/health` (`200`), `POST /api/cmd` (`403` when `rem=OFF`), and `BLE ON` recovery. (`LOGCFG sd on` confirmed `FIC_SD_MIN_FREE_MB = 64 MB` pause guard when bench SD volume reported `Total=9 MB / Used=0 MB`).
+
 ## [v0.14.15] - 2026-12-04
 ### Fixed & Improved
 - **QMI8658C `I2C0` Stall Elimination (`Field_Instrument_Core >= v1.2.11`, [`rover_sensors.cpp`](src/rover_sensors/rover_sensors.cpp)):**

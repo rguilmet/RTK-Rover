@@ -9,6 +9,7 @@
 #include <esp_heap_caps.h>
 #include <esp_system.h>
 #include <esp_task_wdt.h>
+#include <time.h>
 #if defined(CONFIG_FREERTOS_TASK_CREATE_ALLOW_EXT_MEM)
 #include <freertos/idf_additions.h>
 #endif
@@ -33,6 +34,7 @@
 #include "src/rover_sensors/rover_sensors.h"
 #include "src/ble_bridge/ble_bridge.h"
 #include "src/rtcm_arbiter/rtcm_arbiter.h"
+#include "src/diag/rover_diag.h"
 
 extern SemaphoreHandle_t fs_mux;
 extern "C" void update_wifi_ip_label(const char *ip);
@@ -43,6 +45,20 @@ bool sd_card_mounted = false;
 bool sd_card_use_spi = false;
 
 static QueueHandle_t roverStateQueue = NULL;
+SET_LOOP_TASK_STACK_SIZE(10 * 1024);
+static TaskHandle_t  s_core0_task_h  = NULL;
+static TaskHandle_t  s_ui_task_h     = NULL;
+static volatile uint32_t s_remote_cmd_rx_ms = 0U;
+
+extern "C" void rover_note_remote_cmd_rx(void)
+{
+    s_remote_cmd_rx_ms = millis();
+}
+
+extern "C" uint32_t rover_get_last_remote_cmd_rx_ms(void)
+{
+    return s_remote_cmd_rx_ms;
+}
 
 // =========================================================================
 // Backlight PWM Control (GPIO 6 on ESP32-S3-Touch-LCD-3.5B)
@@ -80,6 +96,14 @@ static int16_t rover_rtc_utc_offset_cb(void)
 static bool rover_rtc_allow_sys_sync_cb(void)
 {
     return !gps_time_sync.time_synced;
+}
+
+static void rover_portal_on_set_time_cb(uint16_t y, uint8_t mo, uint8_t d,
+                                        uint8_t h, uint8_t mi, uint8_t s)
+{
+    fic_rtc_set_time(y, mo, d, h, mi, s);
+    fic_log_ctrl_note_clock_sync("NTP");
+    fic_device_life_note_utc_valid((uint32_t)time(NULL));
 }
 
 static bool rover_get_wifi_creds_cb(char *ssid_out, size_t ssid_sz, char *pass_out, size_t pass_sz)
@@ -156,6 +180,11 @@ static uint64_t rover_screenshot_free_kb_cb(fs::FS *fs)
 
 extern "C" bool rover_take_screenshot_to(char *out_path, size_t out_path_sz)
 {
+    fic_device_life_note_phase("SHOT");
+    char local_path[96] = {0};
+    char *path_dst  = (out_path && out_path_sz > 0U) ? out_path : local_path;
+    size_t path_cap = (out_path && out_path_sz > 0U) ? out_path_sz : sizeof(local_path);
+
     FicScreenshotCfg_t scfg = {};
     fs::FS *sd_fs      = sd_card_mounted ? (sd_card_use_spi ? (fs::FS *)&SD : (fs::FS *)&SD_MMC) : nullptr;
     scfg.primary_fs    = sd_fs ? sd_fs : (fs::FS *)&FFat;
@@ -169,7 +198,19 @@ extern "C" bool rover_take_screenshot_to(char *out_path, size_t out_path_sz)
     scfg.timestamp_cb  = rover_filename_ts_cb;
     scfg.free_kb_cb    = rover_screenshot_free_kb_cb;
     scfg.log_cb        = rover_printf;
-    return fic_screenshot_save_bmp(&scfg, out_path, out_path_sz);
+    const uint32_t t0  = millis();
+    bool ok            = fic_screenshot_save_bmp(&scfg, path_dst, path_cap);
+    const uint32_t dt  = millis() - t0;
+    if (ok) {
+        fic_device_life_note_shot();
+        FIC_LOG_EVT(FIC_CAT_DISP, "shot=OK;path=%s;ms=%lu", path_dst, (unsigned long)dt);
+    } else {
+        FIC_LOG_FLT(FIC_LVL_WARN, FIC_CAT_DISP, "shot=FAIL");
+    }
+    fic_device_life_note_phase((fic_web_portal_is_active() || fic_web_portal_is_starting())
+                                   ? "WIFI"
+                                   : (waypoint_is_survey_in_progress() ? "SURVEY" : "RUN"));
+    return ok;
 }
 
 static bool rover_take_screenshot(void)
@@ -541,7 +582,7 @@ static BaseType_t create_psram_stack_task(TaskFunction_t fn,
 void setup()
 {
     Serial.begin(115200);
-    Serial.setTxTimeoutMs(0); // Critical: non-blocking USB CDC writes so app never stalls when USB disconnected
+    Serial.setTxTimeoutMs(20); // Bounded USB CDC write timeout prevents 256B buffer truncation while remaining non-blocking on disconnect
     pinMode(ROVER_PIN_BOOT_BTN, INPUT_PULLUP);
 
     // Wait for native USB Serial to connect, with a 3 second timeout
@@ -554,6 +595,11 @@ void setup()
     if (Serial) {
         delay(500); // Give the Arduino IDE Serial Monitor a half-second to fully render
     }
+
+    fic_device_life_init(ROVER_APP_ID, ROVER_FW_SEMVER);
+    fic_device_life_set_defer_nvs(true);
+    serial_logger_early_init();
+    fic_device_life_emit_boot_records();
 
     Serial.printf("\n====================================================\n");
     Serial.printf("   RTK Rover %s -- Power-Up Diagnostics\n", ROVER_FIRMWARE_VERSION);
@@ -586,19 +632,34 @@ void setup()
     // 2. Scan Shared I2C0 (IO7/8) & Isolated I2C1 (IO47/48) Buses & Initialize Peripherals
     uint8_t i2c0_beam_addr = sen0696_detect_i2c_addr_on_bus(0U, ROVER_I2C_ADDR_BEAM_IMU, ROVER_I2C_ADDR_BEAM_IMU_MAX);
     uint8_t i2c1_beam_addr = sen0696_detect_i2c_addr_on_bus(1U, ROVER_I2C_ADDR_BEAM_IMU, ROVER_I2C_ADDR_BEAM_IMU_MAX);
-    Serial.printf("[I2C0 SCAN] TCA9554(0x20):%s | AXP2101(0x34):%s | Touch(0x3B):%s | RTC(0x51):%s | IMU(0x6B):%s | ES8311(0x18):%s | MAG(0x30):%s | 10DOF(0x%02X):%s\n",
-                  fic_i2c_probe_addr(ROVER_I2C_ADDR_TCA9554)         ? "OK" : "--",
-                  fic_i2c_probe_addr(ROVER_I2C_ADDR_AXP2101)         ? "OK" : "--",
-                  fic_i2c_probe_addr(ROVER_I2C_ADDR_TOUCH)           ? "OK" : "--",
-                  fic_i2c_probe_addr(ROVER_I2C_ADDR_RTC)             ? "OK" : "--",
-                  fic_i2c_probe_addr(ROVER_I2C_ADDR_IMU)             ? "OK" : "--",
-                  fic_i2c_probe_addr(ROVER_I2C_ADDR_ES8311)          ? "OK" : "--",
-                  fic_i2c_probe_optional_addr(ROVER_I2C_ADDR_MAG)    ? "OK" : "--",
+    bool ok_tca    = fic_i2c_probe_addr(ROVER_I2C_ADDR_TCA9554);
+    bool ok_axp    = fic_i2c_probe_addr(ROVER_I2C_ADDR_AXP2101);
+    bool ok_touch  = fic_i2c_probe_addr(ROVER_I2C_ADDR_TOUCH);
+    bool ok_rtc    = fic_i2c_probe_addr(ROVER_I2C_ADDR_RTC);
+    bool ok_imu    = fic_i2c_probe_addr(ROVER_I2C_ADDR_IMU);
+    bool ok_es8311 = fic_i2c_probe_addr(ROVER_I2C_ADDR_ES8311);
+    Serial.printf("[I2C0 SCAN] TCA9554(0x20):%s | AXP2101(0x34):%s | Touch(0x3B):%s | RTC(0x51):%s | IMU(0x6B):%s | ES8311(0x18):%s | 10DOF(0x%02X):%s\n",
+                  ok_tca    ? "OK" : "--",
+                  ok_axp    ? "OK" : "--",
+                  ok_touch  ? "OK" : "--",
+                  ok_rtc    ? "OK" : "--",
+                  ok_imu    ? "OK" : "--",
+                  ok_es8311 ? "OK" : "--",
                   (unsigned)(i2c0_beam_addr ? i2c0_beam_addr : ROVER_I2C_ADDR_BEAM_IMU),
-                  i2c0_beam_addr                                     ? "OK" : "--");
+                  i2c0_beam_addr ? "OK" : "--");
     Serial.printf("[I2C1 SCAN] (IO47 SDA / IO48 SCL @ 400kHz) | 10DOF(0x%02X):%s\n",
                   (unsigned)(i2c1_beam_addr ? i2c1_beam_addr : ROVER_I2C_ADDR_BEAM_IMU),
-                  i2c1_beam_addr                                     ? "OK" : "--");
+                  i2c1_beam_addr ? "OK" : "--");
+    uint32_t hw_mask = 0U;
+    if (ok_tca)                 hw_mask |= (1UL << 0);
+    if (ok_axp)                 hw_mask |= (1UL << 1);
+    if (ok_touch)               hw_mask |= (1UL << 2);
+    if (ok_rtc)                 hw_mask |= (1UL << 3);
+    if (ok_imu)                 hw_mask |= (1UL << 4);
+    if (ok_es8311)              hw_mask |= (1UL << 5);
+    if (i2c1_beam_addr != 0U)   hw_mask |= (1UL << 6);
+    if (i2c0_beam_addr != 0U)   hw_mask |= (1UL << 7);
+    fic_device_life_note_i2c_mask(hw_mask);
 
     fic_axp2101_set_log_callback(rover_printf);
     fic_axp2101_init();
@@ -678,6 +739,14 @@ void setup()
 
     // 4. Load Settings, Register Storage & Configure Web Portal, Allocate PSRAM Beam AHRS & CSV Waypoints
     init_settings_manager();
+    if (fic_rtc_is_online()) {
+        FicRtcTime_t boot_rtc = fic_rtc_get_time();
+        time_t boot_utc = time(NULL);
+        if (boot_rtc.year >= 2025U && boot_utc >= 1735689600L) {
+            fic_log_ctrl_note_clock_sync("RTC");
+            fic_device_life_note_utc_valid((uint32_t)boot_utc);
+        }
+    }
     {
         FicStorageHandle_t ffat_h = {
             &FFat,
@@ -716,11 +785,14 @@ void setup()
         wcfg.mirror_filename     = "settings.json";
         wcfg.get_wifi_creds_cb   = rover_get_wifi_creds_cb;
         wcfg.on_status_cb        = update_wifi_ip_label;
-        wcfg.on_set_time_cb      = fic_rtc_set_time;
+        wcfg.on_set_time_cb      = rover_portal_on_set_time_cb;
         wcfg.on_file_uploaded_cb = rover_on_storage_file_updated;
         wcfg.log_cb              = rover_printf;
-        wcfg.get_ap_creds_cb     = rover_get_ap_creds_cb;
-        wcfg.is_write_locked_cb  = rover_is_storage_write_locked;
+        wcfg.get_ap_creds_cb        = rover_get_ap_creds_cb;
+        wcfg.is_write_locked_cb     = rover_is_storage_write_locked;
+        wcfg.is_remote_cmd_enabled_cb = settings_is_remote_cmd_enabled;
+        wcfg.get_remote_cmd_token_cb  = settings_get_remote_cmd_token;
+        wcfg.on_remote_cmd_rx_cb      = rover_note_remote_cmd_rx;
         fic_web_portal_configure(&wcfg);
     }
     rover_sensors_ahrs_init();
@@ -753,20 +825,81 @@ void setup()
     // 7. Launch FreeRTOS Tasks (RoverCore0 & RoverUI touch zero SPI Flash/NVS -> PSRAM stacks safe)
     roverStateQueue = xQueueCreate(1, sizeof(RoverUIData_t));
     rover_audio_start_task();
-    create_psram_stack_task(task_rover_core0,       "RoverCore0", 8192, NULL, 4, NULL, 0);
-    create_psram_stack_task(task_display_and_audio, "RoverUI",    8192, NULL, 2, NULL, 1);
+    create_psram_stack_task(task_rover_core0,       "RoverCore0", 8192, NULL, 4, &s_core0_task_h, 0);
+    create_psram_stack_task(task_display_and_audio, "RoverUI",    8192, NULL, 2, &s_ui_task_h,    1);
+    rover_diag_init(s_core0_task_h, s_ui_task_h);
 
     Serial.printf("[MEM] Post-Setup Heap -> Internal Free: %u B (Largest: %u B, DMA: %u B) | PSRAM Free: %u KB\n",
                   (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT),
                   (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT),
                   (unsigned)heap_caps_get_free_size(MALLOC_CAP_DMA),
                   (unsigned)(heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1024));
+    fic_device_life_note_phase("RUN");
 }
 
 void loop()
 {
     // Process active Web Portal & FICP BLE Companion requests
     fic_web_portal_handle();
+    {
+        static bool s_prev_wifi_phase = false;
+        const bool cur_wifi_phase = fic_web_portal_is_active() || fic_web_portal_is_starting();
+        if (cur_wifi_phase != s_prev_wifi_phase) {
+            s_prev_wifi_phase = cur_wifi_phase;
+            fic_device_life_note_phase(cur_wifi_phase ? "WIFI" : (waypoint_is_survey_in_progress() ? "SURVEY" : "RUN"));
+        }
+
+        static uint8_t s_last_noted_tile = 0xFFU;
+        const uint8_t cur_tile = rover_get_active_tile_index();
+        if (cur_tile != s_last_noted_tile) {
+            s_last_noted_tile = cur_tile;
+            fic_device_life_note_tile(cur_tile);
+        }
+
+        static uint32_t s_last_life_tick_ms = 0U;
+        static FicStatAgg_t s_agg_dram_60s;
+        static FicStatAgg_t s_agg_sv_60s;
+        static FicStatAgg_t s_agg_rtcm_age_60s;
+        static uint32_t s_last_agg_ms = 0U;
+        static bool s_agg_inited = false;
+        const uint32_t life_now_ms = millis();
+        if (s_last_life_tick_ms == 0U || (life_now_ms - s_last_life_tick_ms) >= 1000U) {
+            s_last_life_tick_ms = life_now_ms;
+            const uint32_t dram_free = (uint32_t)heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+            fic_device_life_tick_runtime(life_now_ms / 1000U, dram_free);
+
+            if (!s_agg_inited) {
+                fic_stat_agg_reset(&s_agg_dram_60s);
+                fic_stat_agg_reset(&s_agg_sv_60s);
+                fic_stat_agg_reset(&s_agg_rtcm_age_60s);
+                s_last_agg_ms = life_now_ms;
+                s_agg_inited = true;
+            }
+            RoverUIData_t agg_st = {};
+            um982_get_latest_state(&agg_st);
+            fic_stat_agg_push(&s_agg_dram_60s, (float)dram_free);
+            fic_stat_agg_push(&s_agg_sv_60s, (float)agg_st.num_sats);
+            fic_stat_agg_push(&s_agg_rtcm_age_60s, agg_st.diff_age_s);
+
+            if ((life_now_ms - s_last_agg_ms) >= 60000U) {
+                s_last_agg_ms = life_now_ms;
+                FIC_LOG_AGG(FIC_CAT_SYS,
+                            "win_s=60;n=%lu;dram=%lu;dram_min=%lu;i2c0_err=%lu;i2c1_err=%lu;fix=%d;sv=%.1f;rtcm_age=%.1f;rtcm_max=%.1f",
+                            (unsigned long)s_agg_dram_60s.count,
+                            (unsigned long)dram_free,
+                            (unsigned long)s_agg_dram_60s.min_val,
+                            (unsigned long)fic_i2c_get_bus_err_count(0U),
+                            (unsigned long)fic_i2c_get_bus_err_count(1U),
+                            (int)agg_st.fix_type,
+                            (double)fic_stat_agg_mean(&s_agg_sv_60s),
+                            (double)fic_stat_agg_mean(&s_agg_rtcm_age_60s),
+                            (double)s_agg_rtcm_age_60s.max_val);
+                fic_stat_agg_reset(&s_agg_dram_60s);
+                fic_stat_agg_reset(&s_agg_sv_60s);
+                fic_stat_agg_reset(&s_agg_rtcm_age_60s);
+            }
+        }
+    }
     ble_bridge_loop();
 
     // Flush pending buffered route CSV points to active storage medium
@@ -784,10 +917,10 @@ void loop()
         rtcm_logger_flush();
     }
 
-    // Flush pending serial monitor logs to active storage medium
-    if (serial_logger_is_active()) {
-        serial_logger_flush();
-    }
+    // Flush pending serial diagnostic logs & run command router / TTL expiry / deferred reboot
+    fic_log_ctrl_flush();
+    rover_diag_poll_serial();
+    fic_cmd_tick();
 
     // Flush completed multi-epoch survey pin record atomically on Priority-1 loop()
     waypoint_flush_pending_survey_csv();

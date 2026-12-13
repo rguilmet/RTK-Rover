@@ -175,7 +175,7 @@ typedef enum {
     HDG_SRC_GYRO,        // 4: IMU Gyroscope dead-reckoning hold during pauses (< 60s)
     HDG_SRC_COG,         // 5: Kinematic Course-Over-Ground from walking motion (> 0.4 m/s)
     HDG_SRC_HOLD,        // 6: Stationary hold of last valid heading (< 0.2 m/s)
-    HDG_SRC_COMP         // 7: 9-DOF Tilt-Compensated Beam (SEN0696) or MMC5983MA Compass Fusion
+    HDG_SRC_COMP         // 7: 9-DOF Tilt-Compensated Beam (SEN0696) Compass Fusion
 } HeadingSource_t;
 
 // =========================================================================
@@ -266,16 +266,14 @@ typedef struct {
     float            imu_acc[3];         // Accel X, Y, Z (g)
     float            imu_gyr[3];         // Gyro X, Y, Z (deg/s)
 
-    // 3-Axis AMR Magnetometer / 9-DOF Compass (Beam SEN0696 @ I2C1 0x4A or Legacy MMC5983MA @ 0x30)
-    bool             mag_present;        // True if SEN0696 or MMC5983MA detected at boot
+    // 3-Axis Magnetometer / 9-DOF Compass (Beam SEN0696 @ I2C1 0x4A..0x4D, or I2C0 bench fallback)
+    bool             mag_present;        // True if SEN0696 magnetometer is active
     bool             mag_cal_valid;      // True once True-North tare learned from UM982 HDG FIX or settings.json
     bool             mag_anomaly;        // True if |B|, Bz, or gyro-mag innovation trips iron anomaly gatekeeper
     float            mag_uT[3];          // Calibrated Bx, By, Bz (uT)
     float            mag_total_uT;       // Total magnetic field magnitude ||B|| (uT)
     float            mag_heading_deg;    // Tilt-compensated True-North magnetic heading (0..360 deg)
     float            mag_tare_offset_deg;// Learned True-North tare offset (absorbs declination + mounting angle)
-    float            mag_die_temp_c;     // MMC5983MA internal die temperature (deg C)
-    uint32_t         mag_set_reset_count;// Number of hardware SET/RESET degaussing pulses executed
 
     // Beam 10DOF IMU, BMP581 Barometer, 3D Ellipsoid Calibration & I2C Bus Diagnostics (v0.9.0)
     bool             beam_10dof_present;     // True if SEN0696 detected on I2C1 (preferred) or I2C0 fallback

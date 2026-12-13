@@ -56,6 +56,8 @@ extern "C" bool route_logger_start(void)
     if (!fic_ring_logger_start(&s_route_logger)) {
         return false;
     }
+    fic_device_life_note_rec();
+    FIC_LOG_EVT(FIC_CAT_STOR, "route_rec=START;file=%s", fic_ring_logger_get_filename(&s_route_logger));
     s_route_points = 0U;
     s_last_log_ms  = millis();
     return true;

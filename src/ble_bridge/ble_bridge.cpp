@@ -20,6 +20,7 @@
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
+#include <time.h>
 
 extern bool sd_card_mounted;
 extern bool sd_card_use_spi;
@@ -353,6 +354,8 @@ static bool rover_ble_rtc_set_cb(const FicpUtcCalendar_t *utc)
 {
     if (!utc) return false;
     fic_rtc_set_from_utc(utc->year, utc->month, utc->day, utc->hour, utc->minute, utc->second, true);
+    fic_log_ctrl_note_clock_sync("BLE");
+    fic_device_life_note_utc_valid((uint32_t)time(NULL));
     return true;
 }
 

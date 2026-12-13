@@ -442,8 +442,7 @@ void ui_tile3_compass_update(const RoverUIData_t *d, char *buf, size_t buf_sz)
         const char *pose_str = "Held Flat";
         if (d->display_pose == DISPLAY_POSE_ANGLED) pose_str = "Handheld Angle";
         else if (d->display_pose == DISPLAY_POSE_VERTICAL) pose_str = "Pole Vertical";
-        snprintf(buf, buf_sz, "[%s] Display Pose: %s",
-                 d->mag_present ? "MMC5983MA" : "LCD FALLBACK", pose_str);
+        snprintf(buf, buf_sz, "[LCD FALLBACK] Display Pose: %s", pose_str);
     }
     lv_label_set_text(t3_pose_lbl, buf);
 

@@ -1,4 +1,5 @@
 #include "um982_driver_internal.h"
+#include <Field_Instrument_Core.h>
 
 RoverUIData_t          gnss_state               = {};
 Um982PortStats_t       port_stats               = {};
@@ -250,10 +251,16 @@ static void handle_rmc_sentence(char *line)
                 int64_t diff_us = ((int64_t)target_sec - (int64_t)cur_tv.tv_sec) * 1000000LL +
                                   ((int64_t)target_usec - (int64_t)cur_tv.tv_usec);
 
+                static bool s_gnss_clock_sync_noted = false;
                 if (llabs(diff_us) >= 5000LL || s_last_sysclock_sync_ms == 0U || (cur_ms - s_last_sysclock_sync_ms >= 60000U)) {
                     struct timeval tv = { .tv_sec = target_sec, .tv_usec = target_usec };
                     settimeofday(&tv, NULL);
                     s_last_sysclock_sync_ms = (cur_ms == 0U) ? 1U : cur_ms;
+                    if (!s_gnss_clock_sync_noted || llabs(diff_us) >= 2000000LL) {
+                        s_gnss_clock_sync_noted = true;
+                        fic_log_ctrl_note_clock_sync("GNSS");
+                        fic_device_life_note_utc_valid((uint32_t)target_sec);
+                    }
                 }
 
                 if (!rtc_synced_from_gnss || llabs(diff_us) >= 2000000LL || (cur_ms - s_last_rtc_chip_sync_ms >= 900000U)) {

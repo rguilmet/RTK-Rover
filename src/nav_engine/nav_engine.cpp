@@ -470,7 +470,7 @@ extern "C" bool nav_breadcrumb_get_point(int index, NavBreadcrumb_t *pt_out)
 
 // =========================================================================
 // Phase 5 & Phase 8: Deep-Woods Heading Fallback Engine
-// (Kinematic Displacement + 9-DOF MMC5983MA/QMI8658 Compass + Gyro Yaw)
+// (Kinematic Displacement + 9-DOF SEN0696/QMI8658 Compass + Gyro Yaw)
 // =========================================================================
 static double   s_anchor_lat       = 0.0;
 static double   s_anchor_lon       = 0.0;
@@ -724,7 +724,7 @@ extern "C" void nav_heading_beam_update(const NavHeadingSensorInput_t *in,
         if (in_walk_window) {
             s_fused_src = HDG_SRC_DISP;
         } else if (in->mag_present && in->mag_valid && !mag_anomaly) {
-            // Tier 3: 9-DOF Tilt-Compensated Beam (SEN0696) or MMC5983MA Compass + Gyro Fusion
+            // Tier 3: 9-DOF Tilt-Compensated Beam (SEN0696) Compass + Gyro Fusion
             if (!s_fused_valid) {
                 s_fused_heading = mag_true_hdg;
                 s_fused_valid   = true;

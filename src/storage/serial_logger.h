@@ -40,6 +40,7 @@ extern SerialLoggerClass SerialLogger;
 extern "C" {
 #endif
 
+void serial_logger_early_init(void);
 bool serial_logger_start(void);
 void serial_logger_stop(void);
 bool serial_logger_is_active(void);

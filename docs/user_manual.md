@@ -1,7 +1,7 @@
 # RTK Rover - Field Operator's User Manual
 
-**Document Version:** `v1.13.0`  
-**Firmware Version:** `v0.14.15` (`Field_Instrument_Core >= v1.2.11`)  
+**Document Version:** `v1.14.0`  
+**Firmware Version:** `v0.15.0` (`Field_Instrument_Core >= v1.3.1`)  
 **Companion App:** `RTK-Rover-Mobile v0.5.23` (`FICP v1.0.0`, Plan 3 Offline Mode Complete)  
 **Last Updated:** December 13, 2026  
 **Hardware Platform:** Waveshare ESP32-S3-Touch-LCD-3.5B, Holybro H-RTK Unicore UM982, Ebyte E220-900T30S, DFRobot SEN0696 10-DOF Beam IMU (`CAD v2.2.7`)  
@@ -89,7 +89,7 @@ The top `74 px` remain visible across all `6` tiles (`[Tile 5: Settings] <-> [Ti
 ### Row 1: System Time, Power & Environment
 * **Date & Time:** Local date (`YYYY-MM-DD`) and 24-hr clock (`HH:MM:SS TZ`) disciplined by GNSS UTC.
 * **Units Badge:** `SI` (`m`/`cm`) or `IMP` (`ft`/`in`); toggle via Tile 5 `UNITS`.
-* **Wi-Fi Icon:** Cyan (`STA`), Violet (`AP`), Amber (`CONN`), or Slate (`OFF`).
+* **Wi-Fi & Remote (`REM`) Icons:** Wi-Fi shows Cyan (`STA`), Violet (`AP`), Amber (`CONN`), or Slate (`OFF`). When remote HTTP/serial diagnostics are active or armed, a Magenta `#E040FB` **`REM`** pill appears (and flashes a `2 px` perimeter frame on incoming remote commands).
 * **Power Telemetry:** `[USB] 4.85V+` (charging), `[USB] 4.85V` (full/float), or `[Bat] 85% 3.92V` (Green `>60%`, Amber `20-60%`, Red `<20%`).
 
 ### Row 2: Master Antenna (ANT1) & LoRa Link
@@ -97,7 +97,7 @@ The top `74 px` remain visible across all `6` tiles (`[Tile 5: Settings] <-> [Ti
 * **Satellites / Precision / Corrections:** `SV: used/view`, `+/- h_acc`, and active RTCM3 source (`LoRa: -XXdB` Green/Yellow/Red, `NTRIP X.Xs` Cyan/Amber, or `NO CORR` Slate).
 
 ### Row 3: Slave Antenna (ANT2) & Woods Heading Fallback
-* **Heading Badge:** `SLV FIX` (dual-antenna fixed `0.2 deg`), `SLV FLT` (float), `HDG CMP` (`SEN0696` `I2C1` 9-DOF or `MMC5983MA`, `0.0 s` handoff), `HDG WALK` (`>= 0.70 m` steps), `HDG GYRO` (iron coast / turn), `HDG HLD` (stationary freeze), `NO HDG`, or `OFF`.
+* **Heading Badge:** `SLV FIX` (dual-antenna fixed `0.2 deg`), `SLV FLT` (float), `HDG CMP` (`SEN0696` `I2C1` 9-DOF with `I2C0` bench fallback, `0.0 s` handoff), `HDG WALK` (`>= 0.70 m` steps), `HDG GYRO` (iron coast / turn), `HDG HLD` (stationary freeze), `NO HDG`, or `OFF`.
 * **Slave SVs, Baseline & Heading:** `SV: XX`, `BL: 55.4cm`, `Hdg: XXX.X SRC`.
 
 ### Row 4: Ground-Tip Geodetic Coordinates
@@ -224,7 +224,8 @@ One tap `< Prev` from Tile 0 opens **Tile 5 (`ui_tile5_settings.c`)** with `15` 
 ## 11. Wireless Web File Portal & Field Maintenance
 
 1. Tap `COMMS` on Tile 5 (Row 5) to cycle from `BLE: ADV` to Wi-Fi (`WIFI: CONN` -> `STA` or `AP`). Connect your phone or laptop to the local STA network (or SoftAP configured by `ap_ssid`/`ap_password` in `/settings.json`, `http://192.168.4.1/`; when `ap_password` is blank, a per-unit `RTK-<MAC>` WPA2 passphrase is logged to serial).
-2. Download `/survey_logged_pins.csv`, `/routes/route_*.csv`, `/nmea/*.log`, `/serial_logs/*.txt`, or `/screenshots/*.bmp`, upload new `waypoints*.csv` files, view `settings.json`, or sync the rover RTC clock in one tap. *(Destructive uploads/deletes return HTTP `423` whenever `REC ON`, active Survey averaging, or `CAL MAG` is running.)*
+2. Download `/survey_logged_pins.csv`, `/routes/route_*.csv`, `/nmea/*.log`, `/logs/session_*.log`, `/logs/lifecycle.log`, or `/screenshots/*.bmp`, upload new `waypoints*.csv` files, view `settings.json`, or sync the rover RTC clock in one tap. *(Destructive uploads/deletes return HTTP `423` whenever `REC ON`, active Survey averaging, or `CAL MAG` is running; remote `POST /api/cmd` returns HTTP `403` unless `remote_cmd_enabled` is explicitly `true` with a matching `remote_cmd_token`.)*
+3. **Developer & AI Bench Diagnostics (`fic_debug_cli.py v1.0.0`):** Connect USB CDC (`COMx`) or Wi-Fi HTTP and run `libraries/Field_Instrument_Core/extras/tools/fic_debug_cli.py --serial COMx <health|life|logdump|cmd "UI ..."|cmd STATUS|cmd SHOT>` for structured `FICLOG L1` logs, stack HWMs, NVS lifecycle telemetry, and automated virtual UI control (`NEXT`, `PREV`, `TILE`, `MODE`, `ANCHOR`, `TAP`, `SWIPE`).
 
 ---
 
@@ -234,7 +235,7 @@ Settings live in `/settings.json` on MicroSD with automatic internal `FFat` mirr
 
 | Parameter Key | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
-| `settings_schema_version` | Integer | `2` | Auto-migrates existing v1 configs cleanly to Schema v2 on boot. |
+| `settings_schema_version` | Integer | `2` | Schema v2 config format. |
 | `minutesOffsetToUTC` / `timezone_label` | Int / Str | `-300` / `"EDT"` | Local UTC offset in minutes and 3-letter header TZ tag. |
 | `use_imperial_units` | Boolean | `false` | `false` = Metric (`m`/`cm`); `true` = Imperial (`ft`/`in`). |
 | `antenna_height_m` / `antenna_spacing_m` | Float | `1.800` / `0.555` | Pole tip height and Master-to-Slave antenna spacing (`m`). |
@@ -255,6 +256,7 @@ Settings live in `/settings.json` on MicroSD with automatic internal `FFat` mirr
 | `line_log_max_m` / `line_audio_fade_m` | Float | `50.0` / `20.0` | Guidance log cross-track outer span and L/R audio silence cutoff (`m`). |
 | `line_arrow_green_deg` / `line_arrow_amber_deg` | Float | `4.0` / `15.0` | Heading arrow Green and Orange lock windows (`deg`, `R -> B` prioritized). |
 | `map_zoom_m_per_px` / `map_show_route_trail` | Flt / Bool | `0.0` / `true` | Persistent Map zoom (`0.0` = Auto-Fit) and breadcrumb trail toggle. |
+| `remote_cmd_enabled` / `remote_cmd_token` | Bool / Str | `false` / `""` | Opt-in gate & bearer token for HTTP `POST /api/cmd` (`403` by default; excluded from BLE snapshots/logs). |
 
 ---
 
@@ -276,7 +278,7 @@ Settings live in `/settings.json` on MicroSD with automatic internal `FFat` mirr
 
 ## 14. Bi-Directional LoRa Protocol & Base Station Integration
 
-Operates over Ebyte E220 900 MHz transparent serial (`e220_pacer.py v3.7.1` + **`v0.14.15`**):
+Operates over Ebyte E220 900 MHz transparent serial (`e220_pacer.py v3.7.1` + **`v0.15.0`**):
 * **Content-Independent Macro-Cycle & `Second 0` Uplink:** `e220_pacer.py` streams uninterrupted RTCM3 across `Seconds 1..(N-1)` (`--macro-cycle-s`, default `5 s`), enforces rate-aligned TX cutoffs (`450 / 620 / 680 ms`) in `Second 0`, receives Rover's **`48 B` V3 telemetry frame** (`0xAA 0x55`, `FW:vX.Y.Z`, ANT1/ANT2/baseline/pitch/heading/battery/RSSI/noise, `CRC16-CCITT`), and runs one Mode 0 `C0 C1 C2 C3 00 02` RSSI probe (`680..920 ms`).
 * **3-Rate Synchronized Air Switching (`4.8k / 9.6k / 19.2k`):** Tile 5 `LORA` button triggers `CMD_REQ_RADIO_SWITCH` -> 4 spaced `ACK_SWITCH` frames in `Second 1` -> Mode 3 reconfiguration at `Second 2` (with 60s failsafe rollback).
 * **Arch 2B Async Ping-Pong Mailboxes & `<= 200 B` Coalescing:** Background TCP ingress filters `CRC24Q` frames, drops `<= 28 B` empty MSMs, overwrites per-type latest-value mailboxes (`2.5 s` dynamic / `15.0 s` static TTL), prioritizes metadata (`1005/1006/1033/1230`), uses starvation-fair round robin (`1074` anchor), packs compatible small frames (`<= 200 B`), logs atomic JSON (`/run/rtk_rover_status.json`) + rolling gzip CSVs, and passes 7/7 automated checks in `scripts/stage2_bench_verify.py v1.0.3`.

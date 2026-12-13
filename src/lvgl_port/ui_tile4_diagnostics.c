@@ -675,22 +675,8 @@ void ui_tile4_diagnostics_update(const RoverUIData_t *d, uint32_t now_ms, char *
                      lev_tag);
         } else {
             char mag_line[128];
-            if (d->mag_present) {
-                snprintf(mag_line, sizeof(mag_line),
-                         "Mag(0x30): %.1fuT (X:%+.1f Y:%+.1f Z:%+.1f) %s\n"
-                         "Compass: %.1f deg | Tare:%+.1f deg [%s] | SR:%lu (%.1fC)",
-                         d->mag_total_uT,
-                         d->mag_uT[0], d->mag_uT[1], d->mag_uT[2],
-                         d->mag_anomaly ? "[IRON!]" : "[OK]",
-                         d->mag_heading_deg,
-                         d->mag_tare_offset_deg,
-                         d->mag_cal_valid ? "AUTO-CAL" : "DEFAULT",
-                         (unsigned long)d->mag_set_reset_count,
-                         d->mag_die_temp_c);
-            } else {
-                snprintf(mag_line, sizeof(mag_line),
-                         "10DOF: -- | MAG(0x30): Not Detected (6-DOF Mode)");
-            }
+            snprintf(mag_line, sizeof(mag_line),
+                     "10DOF: Not Detected (6-DOF QMI8658 Mode)");
             snprintf(buf, buf_sz,
                      "[IMU & 9-DOF COMPASS] QMI8658 [%s]\n"
                      "Live: Pitch:%+.1f deg | Roll:%+.1f deg\n"
@@ -780,11 +766,10 @@ void ui_tile4_diagnostics_update(const RoverUIData_t *d, uint32_t now_ms, char *
             }
         }
         snprintf(buf, buf_sz,
-                 "[I2C0 IO7/8 @ 400kHz] Err:%lu | MAG(0x30):%s\n"
+                 "[I2C0 IO7/8 @ 400kHz] Err:%lu\n"
                  "TCA/AXP/Touch/RTC/IMU/ES8311: OK\n"
                  "[I2C1 IO47/48 @ 400kHz] Err:%lu | 10DOF(0x%02X):%s",
                  (unsigned long)d->i2c0_err_count,
-                 (!d->beam_10dof_present && d->mag_present) ? "OK" : "--",
                  (unsigned long)d->i2c1_err_count,
                  (unsigned)(d->beam_10dof_addr ? d->beam_10dof_addr : ROVER_I2C_ADDR_BEAM_IMU),
                  beam_stat);

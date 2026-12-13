@@ -13,18 +13,6 @@ SemaphoreHandle_t fs_mux = NULL;
 // Leaf snapshot mutex; lock order invariant is always fs_mux -> s_settings_mux.
 static SemaphoreHandle_t s_settings_mux = NULL;
 
-static int settings_log_printf(const char *fmt, ...) {
-    char buf[256];
-    va_list args;
-    va_start(args, fmt);
-    int len = vsnprintf(buf, sizeof(buf), fmt, args);
-    va_end(args);
-    if (len > 0) {
-        Serial.print(buf);
-    }
-    return len;
-}
-
 fs::FS& get_active_fs(void) {
     if (sd_card_mounted) {
         if (sd_card_use_spi) {
@@ -96,7 +84,9 @@ struct SystemSettings current_settings = {
     2.5f,             // survey_max_tilt_deg (max pole tilt gate for survey averaging, deg)
     true,             // ble_enabled (Field default true: FICP BLE 5.0 ON, Wi-Fi OFF)
     "RTK_Rover_AP",   // ap_ssid
-    ""                // ap_password (>= 8 chars in /settings.json; empty -> per-chip MAC fallback)
+    "",               // ap_password (>= 8 chars in /settings.json; empty -> per-chip MAC fallback)
+    false,            // remote_cmd_enabled (opt-in HTTP POST /api/cmd remote control)
+    ""                // remote_cmd_token (optional X-FIC-Token secret; never exposed over BLE/logs)
 };
 
 volatile bool settings_dirty = false;
@@ -164,7 +154,9 @@ static bool non_index_settings_equal(const SystemSettings &a, const SystemSettin
            a.survey_max_tilt_deg       == b.survey_max_tilt_deg &&
            a.ble_enabled               == b.ble_enabled &&
            strcmp(a.ap_ssid,     b.ap_ssid)     == 0 &&
-           strcmp(a.ap_password, b.ap_password) == 0;
+           strcmp(a.ap_password, b.ap_password) == 0 &&
+           a.remote_cmd_enabled == b.remote_cmd_enabled &&
+           strcmp(a.remote_cmd_token, b.remote_cmd_token) == 0;
 }
 
 extern "C" bool settings_lock(uint32_t timeout_ms) {
@@ -269,7 +261,7 @@ static const char * const kWifiPassKeys[] = {"wifi_password", "password", "wifi_
 
 static bool read_wifi_credentials_from_file(fs::FS &fs, const char *path, char *ssid_out, char *pass_out) {
     JsonDocument d;
-    if (!fic_json_try_load(fs, path, d, settings_log_printf)) return false;
+    if (!fic_json_try_load(fs, path, d, rover_printf)) return false;
 
     const char *raw_ssid = fic_json_pick_first_str(d, kWifiSsidKeys, sizeof(kWifiSsidKeys) / sizeof(kWifiSsidKeys[0]));
     if (!raw_ssid) return false;
@@ -297,7 +289,7 @@ extern "C" void load_settings(void) {
                                                  "/settings.json.bak",
                                                  "/settings.json.tmp",
                                                  doc,
-                                                 settings_log_printf);
+                                                 rover_printf);
     if (!loaded_ok && sd_card_mounted) {
         // SD card might have just mounted; brief retry before FFat fallback
         delay(50);
@@ -306,14 +298,14 @@ extern "C" void load_settings(void) {
                                                 "/settings.json.bak",
                                                 "/settings.json.tmp",
                                                 doc,
-                                                settings_log_printf);
+                                                rover_printf);
         if (!loaded_ok) {
             loaded_ok = fic_json_load_with_recovery(FFat,
                                                     "/settings.json",
                                                     "/settings.json.bak",
                                                     "/settings.json.tmp",
                                                     doc,
-                                                    settings_log_printf);
+                                                    rover_printf);
         }
     }
 
@@ -321,6 +313,7 @@ extern "C" void load_settings(void) {
     if (!loaded_ok) {
         Serial.println("[SETTINGS] Notice: No valid /settings.json found on SD or FFat; using memory defaults without modifying storage.");
         if (fs_mux) xSemaphoreGive(fs_mux);
+        fic_log_ctrl_set_tz(current_settings.minutesOffsetToUTC, current_settings.timezone_label);
         return;
     }
 
@@ -465,10 +458,6 @@ extern "C" void load_settings(void) {
         loaded.apply_lever_arm_on_calibrated_beam = doc["apply_lever_arm_on_calibrated_beam"];
     }
 
-    uint16_t loaded_schema_ver = 1U;
-    if (!doc["settings_schema_version"].isNull()) {
-        loaded_schema_ver = (uint16_t)doc["settings_schema_version"].as<uint16_t>();
-    }
     fic_json_clamp_float(doc, "line_log_max_m",       &loaded.line_log_max_m,       2.0f, 500.0f);
     fic_json_clamp_float(doc, "line_audio_fade_m",    &loaded.line_audio_fade_m,    0.0f, 200.0f);
     fic_json_clamp_float(doc, "line_arrow_green_deg", &loaded.line_arrow_green_deg, 1.0f, 15.0f);
@@ -487,15 +476,7 @@ extern "C" void load_settings(void) {
         }
     }
     fic_json_clamp_float(doc, "survey_max_tilt_deg", &loaded.survey_max_tilt_deg, 0.0f, 15.0f);
-    bool migrate_schema = (loaded_schema_ver < ROVER_SETTINGS_SCHEMA_VERSION);
-    if (migrate_schema) {
-        Serial.printf("[SETTINGS] Migrating settings.json schema v%u -> v%u (writing new guidance/map keys while preserving user config)\n",
-                      (unsigned int)loaded_schema_ver,
-                      (unsigned int)ROVER_SETTINGS_SCHEMA_VERSION);
-        loaded.settings_schema_version = ROVER_SETTINGS_SCHEMA_VERSION;
-    } else {
-        loaded.settings_schema_version = loaded_schema_ver;
-    }
+    loaded.settings_schema_version = ROVER_SETTINGS_SCHEMA_VERSION;
 
     apply_ntrip_fields_from_doc(doc, &loaded);
     if (is_placeholder_ntrip_value(loaded.ntrip_mountpoint) &&
@@ -511,6 +492,12 @@ extern "C" void load_settings(void) {
     if (!doc["ble_enabled"].isNull()) loaded.ble_enabled = doc["ble_enabled"];
     if (!doc["ap_ssid"].isNull())     trim_and_copy_str(doc["ap_ssid"],     loaded.ap_ssid,     sizeof(loaded.ap_ssid));
     if (!doc["ap_password"].isNull()) trim_and_copy_str(doc["ap_password"], loaded.ap_password, sizeof(loaded.ap_password));
+    if (doc["remote_cmd_enabled"].is<bool>()) loaded.remote_cmd_enabled = doc["remote_cmd_enabled"].as<bool>();
+    if (doc["remote_cmd_token"].is<const char *>()) {
+        trim_and_copy_str(doc["remote_cmd_token"].as<const char *>(),
+                          loaded.remote_cmd_token,
+                          sizeof(loaded.remote_cmd_token));
+    }
 
     if (settings_lock(0U)) {
         current_settings = loaded;
@@ -518,12 +505,13 @@ extern "C" void load_settings(void) {
     } else {
         current_settings = loaded;
     }
+    fic_log_ctrl_set_tz(loaded.minutesOffsetToUTC, loaded.timezone_label);
 
     // If SD card is mounted, ensure FFat internal flash is an exact mirror of the SD Card settings
-    if (sd_card_mounted && !migrate_e220_profile && !migrate_schema) {
+    if (sd_card_mounted && !migrate_e220_profile) {
         String mirror_out;
         serializeJsonPretty(doc, mirror_out);
-        if (fic_json_write_atomic(FFat, "/settings.json", "/settings.json.bak", "/settings.json.tmp", mirror_out, settings_log_printf)) {
+        if (fic_json_write_atomic(FFat, "/settings.json", "/settings.json.bak", "/settings.json.tmp", mirror_out, rover_printf)) {
             s_last_ffat_mirrored = loaded;
             s_ffat_mirror_valid  = true;
             Serial.println("[SETTINGS] Mirrored SD Card settings.json atomically to internal FFat.");
@@ -535,7 +523,7 @@ extern "C" void load_settings(void) {
 
     if (fs_mux) xSemaphoreGive(fs_mux);
 
-    if (migrate_e220_profile || migrate_schema) {
+    if (migrate_e220_profile) {
         save_settings();
     }
 }
@@ -627,6 +615,8 @@ extern "C" void save_settings(void) {
     doc["ble_enabled"]               = snap.ble_enabled;
     doc["ap_ssid"]                   = snap.ap_ssid;
     doc["ap_password"]               = snap.ap_password;
+    doc["remote_cmd_enabled"]        = snap.remote_cmd_enabled;
+    doc["remote_cmd_token"]          = snap.remote_cmd_token;
     doc["enable_serial_logging"]     = snap.enable_serial_logging;
     doc["enable_nmea_logging"]       = snap.enable_nmea_logging;
     doc["enable_rtcm_logging"]       = snap.enable_rtcm_logging;
@@ -671,14 +661,14 @@ extern "C" void save_settings(void) {
     serializeJsonPretty(doc, output);
 
     // Safeguard 2: Atomic .tmp + verified rename on active storage with .bak preservation
-    (void)fic_json_write_atomic(active_fs, "/settings.json", "/settings.json.bak", "/settings.json.tmp", output, settings_log_printf);
+    (void)fic_json_write_atomic(active_fs, "/settings.json", "/settings.json.bak", "/settings.json.tmp", output, rover_printf);
 
     if (sd_card_mounted) {
         // Only rewrite internal SPI Flash FFat mirror when configuration fields (other than
         // active_waypoint_index) actually changed, avoiding 1.5-2.0s SPI Flash wear-leveling stalls
         // and flash wear when stepping through SD waypoints.
         if (!s_ffat_mirror_valid || !non_index_settings_equal(snap, s_last_ffat_mirrored)) {
-            if (fic_json_write_atomic(FFat, "/settings.json", "/settings.json.bak", "/settings.json.tmp", output, settings_log_printf)) {
+            if (fic_json_write_atomic(FFat, "/settings.json", "/settings.json.bak", "/settings.json.tmp", output, rover_printf)) {
                 s_last_ffat_mirrored = snap;
                 s_ffat_mirror_valid  = true;
             }
@@ -693,4 +683,31 @@ extern "C" void save_settings(void) {
     }
 
     if (fs_mux) xSemaphoreGive(fs_mux);
+}
+
+extern "C" bool settings_is_remote_cmd_enabled(void) {
+    bool enabled = false;
+    if (settings_lock(0U)) {
+        enabled = current_settings.remote_cmd_enabled;
+        settings_unlock();
+    } else {
+        enabled = current_settings.remote_cmd_enabled;
+    }
+    return enabled;
+}
+
+extern "C" bool settings_get_remote_cmd_token(char *token_out, size_t token_sz) {
+    char buf[sizeof(current_settings.remote_cmd_token)] = {0};
+    if (settings_lock(0U)) {
+        strncpy(buf, current_settings.remote_cmd_token, sizeof(buf) - 1U);
+        buf[sizeof(buf) - 1U] = '\0';
+        settings_unlock();
+    } else {
+        strncpy(buf, current_settings.remote_cmd_token, sizeof(buf) - 1U);
+        buf[sizeof(buf) - 1U] = '\0';
+    }
+    if (token_out && token_sz > 0U) {
+        snprintf(token_out, token_sz, "%s", buf);
+    }
+    return (buf[0] != '\0');
 }

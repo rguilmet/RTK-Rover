@@ -392,6 +392,8 @@ static void save_survey_record_to_csv(const PendingSurveyRecord_t *rec)
     }
 
     waypoint_invalidate_survey_cache();
+    fic_device_life_note_rec();
+    FIC_LOG_EVT(FIC_CAT_APP4, "pin=%s;n=%u;hsig=%.3f", label, (unsigned)rec->samples, (double)rec->h_sigma_m);
     Serial.printf("SURVEY LOGGED: %s\n", row);
     waypoint_survey_ext_emit_result(true, "OK", label, rec->lat, rec->lon,
                                     rec->h_sigma_m, rec->max_tilt_deg, rec->samples);
@@ -479,15 +481,9 @@ static void reset_survey_accumulators(void)
     survey_base_id         = 0;
 }
 
-extern "C" bool waypoint_is_survey_in_progress(void)
-{
-    return survey_active || survey_requested;
-}
+extern "C" bool waypoint_is_survey_in_progress(void) { return survey_active || survey_requested; }
 
-bool waypoint_survey_is_busy_internal(void)
-{
-    return survey_active || survey_requested || s_pending_record_ready;
-}
+bool waypoint_survey_is_busy_internal(void) { return survey_active || survey_requested || s_pending_record_ready; }
 
 bool waypoint_survey_try_start_internal(int16_t prefix_idx)
 {
@@ -555,6 +551,7 @@ extern "C" void waypoint_update_survey_averaging(const RoverUIData_t *live_state
         survey_requested       = false;
         waypoint_survey_ext_clear_cancel();
         survey_active          = true;
+        fic_device_life_note_phase("SURVEY");
         survey_hard_start_ms   = now_ms;
         survey_window_start_ms = now_ms;
         s_last_survey_gga_seq  = (live_state->gga_seq > 0U) ? (live_state->gga_seq - 1U) : 0U;
@@ -570,6 +567,7 @@ extern "C" void waypoint_update_survey_averaging(const RoverUIData_t *live_state
 
     if (survey_active && waypoint_survey_ext_take_cancel()) {
         survey_active = false;
+        fic_device_life_note_phase((fic_web_portal_is_active() || fic_web_portal_is_starting()) ? "WIFI" : "RUN");
         portENTER_CRITICAL(&s_survey_mux);
         snprintf(s_survey_gate_reason, sizeof(s_survey_gate_reason), "CANCELLED");
         portEXIT_CRITICAL(&s_survey_mux);
@@ -760,10 +758,12 @@ extern "C" void waypoint_update_survey_averaging(const RoverUIData_t *live_state
             portEXIT_CRITICAL(&s_survey_mux);
 
             survey_active = false;
+            fic_device_life_note_phase((fic_web_portal_is_active() || fic_web_portal_is_starting()) ? "WIFI" : "RUN");
             waypoint_survey_ext_reset_overrides();
             play_rover_beep(2200, 160);
         } else if (hard_elapsed >= hard_timeout_ms && survey_epoch_cnt == 0U) {
             survey_active = false;
+            fic_device_life_note_phase((fic_web_portal_is_active() || fic_web_portal_is_starting()) ? "WIFI" : "RUN");
             waypoint_survey_ext_reset_overrides();
             portENTER_CRITICAL(&s_survey_mux);
             snprintf(s_survey_gate_reason, sizeof(s_survey_gate_reason), "%s",

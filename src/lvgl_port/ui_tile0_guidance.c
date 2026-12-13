@@ -1,4 +1,6 @@
 #include "lvgl_ui_internal.h"
+#include <freertos/FreeRTOS.h>
+#include <freertos/task.h>
 #include "../storage/route_logger.h"
 
 // =========================================================================
@@ -50,6 +52,8 @@ lv_obj_t *t0_line_pt_a       = NULL;
 lv_obj_t *t0_line_chord      = NULL;
 
 uint8_t s_tile0_nav_mode = 0; // 0 = Unified Guidance (Log-Triangle + Auto-Bullseye), 1 = Map View
+static volatile int8_t s_pending_nav_mode    = -2; // -2=none, -1=toggle, 0=GUIDANCE, 1=MAP
+static volatile int8_t s_pending_anchor_mode = -2; // -2=none, -1=toggle, 0=DEED, 1=HERE
 
 uint8_t rover_get_tile0_nav_mode(void)
 {
@@ -118,6 +122,74 @@ static void t0_target_lbl_cb(lv_event_t *e)
             rover_printf("[TOUCH BTN] Guidance Segment A<->B Swapped\n");
         }
     }
+}
+
+static uint8_t apply_tile0_nav_mode_locked(int mode_arg)
+{
+    s_tile0_nav_mode = (mode_arg == 0 || mode_arg == 1)
+                           ? (uint8_t)mode_arg
+                           : (uint8_t)((s_tile0_nav_mode + 1U) % 2U);
+    update_t0_target_label();
+    return s_tile0_nav_mode;
+}
+
+static bool apply_tile0_anchor_mode_locked(int mode_arg)
+{
+    double cur_lat = s_has_last_ui_data ? s_last_ui_data.tip_lat : 0.0;
+    double cur_lon = s_has_last_ui_data ? s_last_ui_data.tip_lon : 0.0;
+    if (mode_arg == 0) {
+        waypoint_guidance_set_direct_mode(false, cur_lat, cur_lon);
+    } else if (g_waypoint_count <= 1) {
+        waypoint_guidance_reanchor_here(cur_lat, cur_lon);
+    } else if (mode_arg == 1) {
+        waypoint_guidance_set_direct_mode(true, cur_lat, cur_lon);
+    } else {
+        waypoint_guidance_set_direct_mode(!waypoint_guidance_is_direct_mode(), cur_lat, cur_lon);
+    }
+    update_t0_target_label();
+    return waypoint_guidance_is_direct_mode();
+}
+
+void ui_tile0_drain_pending_actions(void)
+{
+    int8_t nav_req = s_pending_nav_mode;
+    if (nav_req >= -1) {
+        (void)apply_tile0_nav_mode_locked((int)nav_req);
+        s_pending_nav_mode = -2;
+    }
+    int8_t anc_req = s_pending_anchor_mode;
+    if (anc_req >= -1) {
+        (void)apply_tile0_anchor_mode_locked((int)anc_req);
+        s_pending_anchor_mode = -2;
+    }
+}
+
+uint8_t rover_set_tile0_nav_mode(int mode_arg)
+{
+    if (rover_lvgl_lock(30)) {
+        uint8_t out_mode = apply_tile0_nav_mode_locked(mode_arg);
+        rover_lvgl_unlock();
+        return out_mode;
+    }
+    s_pending_nav_mode = (mode_arg == 0 || mode_arg == 1) ? (int8_t)mode_arg : (int8_t)-1;
+    for (int i = 0; i < 20 && s_pending_nav_mode >= -1; i++) {
+        vTaskDelay(pdMS_TO_TICKS(20));
+    }
+    return s_tile0_nav_mode;
+}
+
+bool rover_set_tile0_anchor_mode(int mode_arg)
+{
+    if (rover_lvgl_lock(30)) {
+        bool direct = apply_tile0_anchor_mode_locked(mode_arg);
+        rover_lvgl_unlock();
+        return direct;
+    }
+    s_pending_anchor_mode = (mode_arg == 0 || mode_arg == 1) ? (int8_t)mode_arg : (int8_t)-1;
+    for (int i = 0; i < 20 && s_pending_anchor_mode >= -1; i++) {
+        vTaskDelay(pdMS_TO_TICKS(20));
+    }
+    return waypoint_guidance_is_direct_mode();
 }
 
 void update_t0_target_label(void)
