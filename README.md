@@ -8,7 +8,7 @@ High-precision handheld and pole-mounted RTK GNSS Waypoint Guidance, Property Pi
 **License:** GNU General Public License v3.0 ([GPLv3](LICENSE))  
 **User Documentation:** [Field User Manual](docs/user_manual.md)  
 **Engineering Review:** [Critical Design Review (CDR)](docs/critical_design_review.md) | [Project Retrospective](docs/project_retrospective.md) | [System Wiring Schematics](docs/schematics/system_wiring_schematics.md) | [Mechanical Enclosure CAD (Option A)](docs/mechanical/cad/README.md) | [E220-900T30S Reference (v3.2)](https://github.com/rguilmet/field-instrument-core/blob/main/docs/e220-reference.md) | [E220 Stage 1 Benchmarks (21 & 30 dBm)](docs/benchmarks/e220_stage1_20261116/README.md)  
-**Architecture & Plans:** [Plan 1 (Archived)](docs/plans/archive/plan_1_shared_core_library_and_token_optimization.md) | [Plan 2: Rover Enhancements & Android Companion](docs/plans/plan_2_rover_enhancements_and_android_companion.md) | [Archived Plans (incl. Plan 0)](docs/plans/archive/README.md)
+**Architecture & Plans:** [Plan 1 (Archived)](docs/plans/archive/plan_1_shared_core_library_and_token_optimization.md) | [Plan 2: Rover Enhancements & Android Companion](docs/plans/plan_2_rover_enhancements_and_android_companion.md) | [Plan 3: Android Offline Phone GPS & Compass (Complete)](docs/plans/plan_3_android_offline_phone_gps_mode.md) | [Archived Plans (incl. Plan 0)](docs/plans/archive/README.md)
 
 ---
 
@@ -28,6 +28,8 @@ High-precision handheld and pole-mounted RTK GNSS Waypoint Guidance, Property Pi
   * **AXP2101 VBUS Unplug & VBAT 5V Boost Fix (`v0.8.1 - v0.8.2`):** Register `0x00 VBUS_GOOD` sensing eliminates `16.37 V` unplug glitches, while `com1_online` and `radio_online` report live `VBAT` 5V boost status without USB.
 * **Single-UART `UM982 COM1` Consolidation & Receiver Audit (`v0.8.0`):** Multiplexes RTCM3 TX (`s_com1_tx_mutex`) + NMEA/`UNIHEADINGA`/`BASEINFOA`/command RX on `Serial1` (`GPIO 17/18`), freeing `GPIO 47/48` (`COM2` retired) and `~6 KB` `DRAM0`, with startup `VERSIONA`/`MODE`/`CONFIG`/`LOGLIST` audit (`v0.8.0`).
 * **Real-Time `RoverAudio`, Lock-Free Screenshots & Internal `DRAM0` Conservation (`v0.7.5 - v0.7.7`, `v0.10.3 - v0.10.4`):** Priority-4 `RoverAudio` (`< 1 ms` ES8311 chirps), `0 ms` same-frame target updates, Priority-1 `loop()` signed 5s debounce + smart `FFat` skip, Octal PSRAM offload (`~154-158 KB` free internal SRAM, `20%` static `DRAM0`), 18-clock GPIO `SCL` UPS bus-clear, and lock-free PSRAM framebuffer BMP screenshots (`2`-row internal DMA buffer, `FFat` fallback, `2600 Hz` verified chime).
+
+* **Native Android Companion (`RTK-Rover-Mobile v0.5.23`) & Standalone Offline Mode (`Plan 2 & Plan 3 Complete`):** 6-tab Kotlin + Jetpack Compose companion (`Setup`, `Map`/`GIS`, `Guide`/`NAV`, `Pins`/`PIN`, `Waypoints`/`WP`, `Level`/`CMP`) built on `fic-ble-sdk` (`FICP v1.0.0`, BLE 5.0 `MTU 517`, Cellular NTRIP failover to `STREAM_RX`, `Room` SQLite QC field book). When Rover BLE is disconnected (`ROVER OFFLINE`), Plan 3's pure-SDK `PhoneLocationCompassProvider` (`LocationManager` + `SensorManager` + `GeomagneticField`, zero Play Services) powers `Map`, `Guide`, pocketed Audio FGS, `Level`, and `WP` captures (`PHONE_GPS` + `h_acc_m` CSV/GeoJSON provenance) with Dodger Blue `"P"` markers while locking `Pins` QC logging strictly to BLE Rover RTK.
 
 ---
 

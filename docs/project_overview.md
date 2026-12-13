@@ -1,10 +1,10 @@
 # RTK Rover - Project Overview
 
-**Document Version:** `v2.13.0`  
-**Last Updated:** November 28, 2026  
-**Firmware Target:** `v0.14.0` (depends on `Field_Instrument_Core >= v1.2.3`; standalone snapshot at Git tag `v0.10.10`)  
+**Document Version:** `v2.14.0`  
+**Last Updated:** December 13, 2026  
+**Firmware Target:** `v0.14.15` (`Field_Instrument_Core >= v1.2.11`; `RTK-Rover-Mobile v0.5.23`; standalone snapshot at Git tag `v0.10.10`)  
 **Python Ecosystem Target:** `e220_pacer.py v3.7.1` | `stage2_bench_verify.py v1.0.3` | `cogo_solver.py v1.2.0`  
-**Mechanical CAD Baseline:** `v2.2.4`  
+**Mechanical CAD Baseline:** `v2.2.7`  
 **License:** GNU General Public License v3.0 (`GPLv3`)  
 
 This document serves as the master technical specification for the **RTK Rover** project. It details the mechanical enclosure, dual-antenna lever-arm kinematics, electrical pinouts, FreeRTOS + LVGL 9 firmware architecture, operational modes, and companion Python scripts.
@@ -24,7 +24,7 @@ This document serves as the master technical specification for the **RTK Rover**
 1. **Display & Main Processing Unit:** **Waveshare ESP32-S3-Touch-LCD-3.5B**
    * `320x480` Portrait IPS QSPI Display (`AXS15231B` controller + Capacitive Touch `0x3B`).
    * Integrated `AXP2101` PMIC (`0x34`), `TCA9554` IO Expander (`0x20`), `PCF85063` RTC (`0x51`), `QMI8658` 6-axis IMU (`0x6B`), `ES8311` Audio Codec (`0x18`), and MicroSD slot.
-   * Housed in the support-free Option A PETG enclosure (**[`CAD v2.2.4`](mechanical/cad/README.md)**, `120.0 x 180.0 x 28.0 mm`) with `Back_Chassis_Frame`, lift-off `Top_Cover`, Option B2 `5,000 / 10,000 mAh` rear pole battery pod, `37.5 deg` open-truss `Pole_Tilt_Wedge_37_5`, downward-D `GX-12` bulkhead, left-wall `3.5 mm` jack L-tab, and slot-in `Slim_Sun_Shield`.
+   * Housed in the support-free Option A PETG enclosure (**[`CAD v2.2.7`](mechanical/cad/README.md)**, `120.0 x 180.0 x 28.0 mm`) with `Back_Chassis_Frame`, lift-off `Top_Cover`, Option B2 `5,000 / 10,000 mAh` rear pole battery pod, `37.5 deg` open-truss `Pole_Tilt_Wedge_37_5`, downward-D `GX-12` bulkhead, left-wall `3.5 mm` jack L-tab, and slot-in `Slim_Sun_Shield`.
 2. **RTK GNSS Receiver:** **Holybro H-RTK Unicore UM982** (Dual-Antenna Multi-Band RTK GNSS)
    * Mounted on the survey pole T-bar with Master (Position) and Slave (Heading) antennas separated by `0.555 m` (`55.5 cm`, configurable via `antenna_spacing_m` in `settings.json`).
    * The survey pole centerline sits at the **exact midpoint** (`27.75 cm`) between Master and Slave antennas, at height `antenna_height_m` (default `1.800 m`) above the ground tip.
@@ -92,7 +92,7 @@ In dense forest canopy when secondary (`ANT2`) carrier lock drops, `nav_heading_
 
 ---
 
-## 5. FreeRTOS, Core Libraries & LVGL 9 Architecture (`v0.11.0`)
+## 5. FreeRTOS, Core Libraries & LVGL 9 Architecture (`v0.14.15`)
 
 ### Core Separation
 * **Core 0 (`task_rover_core0` / `"RoverCore0"`, Priority 4 -- Zero I2C Access):**
@@ -101,19 +101,19 @@ In dense forest canopy when secondary (`ANT2`) carrier lock drops, `nav_heading_
 * **Core 1 (`RoverAudio` Pri 4, `lvgl_port_task` Pri 3, `RoverUI` Pri 2, `loopTask` Pri 1 -- Exclusive `I2C0` & `I2C1` Owner):**
   * **`task_audio_beep` (`"RoverAudio"`, Priority 4):** `< 1 ms` ES8311 I2S tone/chirp synthesis driven by `fic_audio_beeper` inside `Field_Instrument_Core`.
   * **`fic_lvgl_port_task` (Priority 3):** Renders the modular 6-tile LVGL 9 UI (`src/lvgl_port/`, `9` UI `.c` + `2` `.h` modules `<= 789 L`), runs `0 ms` same-frame button recomputation (`refresh_t0_guidance_readout_immediately()`), and services lock-free one-shot PSRAM framebuffer screenshot requests (`fic_lvgl_capture_framebuffer()`) directly inside flush/idle ticks without Core 1 mutex starvation.
-  * **`task_display_and_audio` (`"RoverUI"`, Priority 2):** Exclusive `I2C0` + `I2C1` owner (`400 kHz`, `.scl_wait_us = 20000`, `fic_i2c_lock_port()` mutexes, 18-clock GPIO SCL bus-clear, automatic bus reinit, `0x61`/`0x71` sentinel filters): polls touch, `SEN0696` (`25-30 Hz` / `~3 Hz` baro), `QMI8658`, `PCF85063`, and `AXP2101`; runs audio guidance (`L/R` chirps + Geiger/Beeps), `CAL MAG` capture, and safe Auto-Off countdown/logger flush.
-  * **`loopTask` (Priority 1):** Executes 5s debounced `save_settings()` with smart `FFat` skip (`non_index_settings_equal()`), hosts `fic_web_portal_handle()`, drives `fic_ble_companion_loop()` (`0x81` telemetry, `0x82..0x8A` FICP Rover RPCs in `src/ble_bridge/ble_bridge_rpc.cpp`, `0xA1` `EVT_ROVER_SURVEY_RESULT`, `250 ms` local-UI `MSG_STATE_EVENT` reflection, and `waypoint_remote_ext.cpp` ad-hoc point/line stakeout overrides), flushes PSRAM ring loggers (`fic_core_log` + `fic_ring_logger`), and executes 24-bit BMP screenshot writes (`fic_screenshot_save_bmp()`, `2`-row DMA chunk buffer, `FFat` fallback, `460,854 B` post-`close()` check).
-* **Shared BSP & Core Library (`Field_Instrument_Core >= v1.0.1`):**
-  * Provides `waveshare_s3_35b.h`, dual-bus `fic_i2c_bsp`, `tca9554`, `fic_lvgl_port`, `fic_screenshot`, `esp_codec_dev`/`codec_board`/`fic_audio_beeper`, `fic_qmi8658`, `fic_sen0696`, `fic_mmc5983ma`, `fic_pcf85063`, `fic_axp2101`, `fic_matrix_math`, `fic_ahrs_9dof`, `fic_fs_manager`/`fic_core_log`/`fic_ring_logger`/`fic_settings_json`, and `fic_web_portal`.
+  * **`task_display_and_audio` (`"RoverUI"`, Priority 2):** Exclusive `I2C0` + `I2C1` owner (`400 kHz`, `.scl_wait_us = 20000`, `fic_i2c_lock_port()` mutexes, lock-safe `*_ptr_port()` device handles across Tier-2 `reinit_gen`, 18-clock GPIO SCL bus-clear, automatic bus reinit, `0x61`/`0x71` sentinel filters): polls touch, `SEN0696` (`25-30 Hz` / `~3 Hz` baro), `QMI8658` (`1 Hz` continuous pose polling while `SEN0696` is online using QMI8658C `syncSmpl` + `CTRL_CMD_AHB_CLOCK_GATING` + `31.25 Hz` ODR for zero `0x103` bus stalls), `PCF85063`, and `AXP2101`; runs audio guidance (`L/R` chirps + Geiger/Beeps), `CAL MAG` capture, and safe Auto-Off countdown/logger flush.
+  * **`loopTask` (Priority 1):** Executes 5s debounced `save_settings()` with smart `FFat` skip (`non_index_settings_equal()`), hosts `fic_web_portal_handle()` (`2048 B` `fs_mux`-guarded chunked SD downloads), drives `fic_ble_companion_loop()` (`0x81` 89-byte telemetry, `0x82..0x8A` FICP Rover RPCs in `src/ble_bridge/ble_bridge_rpc.cpp`, `0xA1` `EVT_ROVER_SURVEY_RESULT`, `250 ms` local-UI `MSG_STATE_EVENT` reflection, and `waypoint_remote_ext.cpp` ad-hoc point/line stakeout overrides), flushes PSRAM ring loggers (`fic_core_log` + `fic_ring_logger`), and executes 24-bit BMP screenshot writes (`fic_screenshot_save_bmp()`, `2`-row DMA chunk buffer, `FFat` fallback, `460,854 B` post-`close()` check).
+* **Shared BSP & Core Library (`Field_Instrument_Core >= v1.2.11`):**
+  * Provides `waveshare_s3_35b.h`, dual-bus `fic_i2c_bsp`, `tca9554`, `fic_lvgl_port`, `fic_screenshot`, `esp_codec_dev`/`codec_board`/`fic_audio_beeper`, `fic_qmi8658`, `fic_sen0696`, `fic_mmc5983ma`, `fic_pcf85063`, `fic_axp2101`, `fic_matrix_math`, `fic_ahrs_9dof`, `fic_ble_companion`, `fic_fs_manager`/`fic_core_log`/`fic_ring_logger`/`fic_settings_json`, and `fic_web_portal`.
 
-### Memory Partitioning (`v0.11.0` Compiled Output & PSRAM Allocation)
-* **Binary Image:** `1,760,414 B` (`55%` of `3,145,728 B` app slot under `app3M_fat9M_16MB`), `0` compiler warnings (`--warnings default`).
-* **8 MB Octal PSRAM:** Dual RGB565 framebuffers (`614.4 KB`), `serial`/`rtcm`/`nmea`/`route` ring buffers (`61.4 KB`), `g_waypoints` (`MAX_WAYPOINTS = 128`), `CAL MAG` sample array, and ~400+ LVGL 9 UI objects scoped via `heap_caps_malloc_extmem_enable(64)` -> `4096`.
-* **Internal `DRAM0` / DMA SRAM:** Static global dynamic usage = **`68,712 B` (`20%` of `327,680 B`)** (bench-verified `~155 KB` free internal heap on `v0.10.10` prior to `v0.11.0` smoke flash).
+### Memory Partitioning (`v0.14.15` Compiled Output & PSRAM Allocation)
+* **Binary Image:** `2,051,254 B` (`65%` of `3,145,728 B` app slot under `app3M_fat9M_16MB`), `0` compiler warnings (`--warnings default`).
+* **8 MB Octal PSRAM:** Dual RGB565 framebuffers (`614.4 KB`), `nmea` (`32 KB`), `serial`/`rtcm`/`route` ring buffers (`86 KB` total logging/NMEA PSRAM rings), `g_waypoints` (`MAX_WAYPOINTS = 128`), `CAL MAG` sample array, BLE companion rings, and ~400+ LVGL 9 UI objects scoped via `heap_caps_malloc_extmem_enable(64)` -> `4096`.
+* **Internal `DRAM0` / DMA SRAM:** Static global dynamic usage = **`72,988 B` (`22%` of `327,680 B`)** (under the `<= 25% / 80 KB` gate with NimBLE compiled in).
 
 ---
 
-## 6. UI Tile Structure (`320x480` Portrait, `v0.10.7`)
+## 6. UI Tile Structure (`320x480` Portrait, `v0.14.15`)
 
 ### Persistent Top Header Bar (`320x74`)
 * **Row 1:** Date, 24-hr Time (`TZ`), Units (`SI`/`IMP`), `BLE` icon (`CONN`/`SLAVE`/`ADV`/`OFF`), Wi-Fi icon (`STA`/`AP`/`CONN`/`OFF`), and Power (`[USB] 4.85V+` / `[Bat] 85% 3.92V`).
@@ -133,8 +133,12 @@ In dense forest canopy when secondary (`ANT2`) carrier lock drops, `nav_heading_
 * **Tile 1 (Survey) -- Dedicated Field Survey Logger:** `40 px` Prefix + Avg (`1s..30s`) + all `12` monument `kNoteTags`, `52 px` `[LOG]` button, Pre-Log Survey Quality card, Core 1 `pole_tilt_deg` capture, and circular `atan2` heading averaging.
 * **Tile 2 (Waypoints) -- Multi-File CSV Browser:** Instant `< 25 ms` RAM stem-cached file/waypoint selector with `poly_order` boundary/tie rendering (`[SWAP]` auto-clear on target step).
 * **Tile 3 (Compass) -- Dual-Antenna + Beam 9-DOF Compass & `CAL MAG`:** `224 px` Course-Up bubble level, `TARE`, left-side `CAL MAG` 360-deg spin wizard, heading provenance badges, `[IRON ANOMALY]` warning, `[BEAM 10DOF I2C1]`, and `Baro Rel Elev`.
-* **Tile 4 (Diag) -- Dual-Bus `I2C0/I2C1` Observers:** Fixed header (`RTK ROVER v0.10.7`), LoRa RF survey card, Storage, `ANT1/ANT2`, Base Station (`BASEINFOA`), `SEN0696` (`Orient`, `FOC`, `3D-Cal`, `BMP581`) + `QMI8658` pose, dual `I2C0/I2C1` error counters, Auto-Off countdown, `UM982 COM1`, and `E220` pin self-test.
+* **Tile 4 (Diag) -- Dual-Bus `I2C0/I2C1` Observers:** Fixed header (`RTK ROVER v0.14.15`), LoRa RF survey card, Storage, `ANT1/ANT2`, Base Station (`BASEINFOA`), `SEN0696` (`Orient`, `FOC`, `3D-Cal`, `BMP581`) + `QMI8658` pose, dual `I2C0/I2C1` error counters, Auto-Off countdown, `UM982 COM1`, `E220` pin self-test, and `BLE & NTRIP ARBITER`.
 * **Tile 5 (Settings) -- Dedicated `5x3` (`94 x 44 px`) Quick Settings & Status Footer:** `VOL/AUD/BRI`, `SERIAL/NMEA/RTCM`, `TELEM/IMU/TOUCH`, `WIFI/UNITS/LORA`, `AUTO-OFF` (`5m/15m/30m/OFF`), `CAL MAG`, `BLE` (`ADV/CONN/SLAVE/HOLD/OFF` w/ Wi-Fi mutual exclusion & `[LOCAL CONTROL]` slave reclaim), and Wi-Fi / BLE / Auto-Off / LoRa footer, backed by the motion/`REC`/logger/`BLE Link`-safe `lv_layer_top()` 30s Auto-Off modal.
+
+### Android Companion (`RTK-Rover-Mobile v0.5.23`) & Plan 3 Offline Mode
+* **Paired BLE 5.0 FICP Mode:** Streams `89 B` `0x81` telemetry (`5-10 Hz`), forwards Cellular NTRIP `CRC24Q` RTCM3 over `STREAM_RX`, syncs `settings.json` (`state_rev`), pulls/pushes SD waypoint CSVs and `survey_logged_pins.csv` (`Room` SQLite Field Book), and mirrors stakeout/survey/calibration (`0x82..0x8A`, `0xA1`).
+* **Standalone Offline Mode ([Plan 3 Complete](plans/plan_3_android_offline_phone_gps_mode.md)):** Pure-SDK `PhoneLocationCompassProvider` (`LocationManager` + `GnssStatus` + `SensorManager` + `GeomagneticField`, zero Play Services) powers `Map` (`GIS`), `Guide` (`NAV`), pocketed Audio (`location` FGS), `Level` (`CMP`), and `Waypoints` (`WP` tagged `PHONE_GPS` + `h_acc_m` CSV/GeoJSON provenance) with Dodger Blue `"P"` markers and `ROVER OFFLINE` status when disconnected, while locking `Pins` (`PIN`) strictly to BLE Rover RTK.
 
 ---
 

@@ -1,9 +1,10 @@
 # RTK Rover - Field Operator's User Manual
 
-**Document Version:** `v1.12.0`  
-**Firmware Version:** `v0.12.0` (`Field_Instrument_Core >= v1.2.1`)  
-**Last Updated:** November 25, 2026  
-**Hardware Platform:** Waveshare ESP32-S3-Touch-LCD-3.5B, Holybro H-RTK Unicore UM982, Ebyte E220-900T30S, DFRobot SEN0696 10-DOF Beam IMU (`CAD v2.2.4`)  
+**Document Version:** `v1.13.0`  
+**Firmware Version:** `v0.14.15` (`Field_Instrument_Core >= v1.2.11`)  
+**Companion App:** `RTK-Rover-Mobile v0.5.23` (`FICP v1.0.0`, Plan 3 Offline Mode Complete)  
+**Last Updated:** December 13, 2026  
+**Hardware Platform:** Waveshare ESP32-S3-Touch-LCD-3.5B, Holybro H-RTK Unicore UM982, Ebyte E220-900T30S, DFRobot SEN0696 10-DOF Beam IMU (`CAD v2.2.7`)  
 
 ---
 
@@ -22,6 +23,7 @@
 12. [Configuration Reference (`settings.json`)](#12-configuration-reference-settingsjson)
 13. [Troubleshooting & Field Diagnostics FAQ](#13-troubleshooting--field-diagnostics-faq)
 14. [Bi-Directional LoRa Protocol & Base Station Integration](#14-bi-directional-lora-protocol--base-station-integration)
+15. [Android Companion App (`RTK-Rover-Mobile v0.5.23`) & Standalone Offline Mode](#15-android-companion-app-rtk-rover-mobile-v0523--standalone-offline-mode)
 
 ---
 
@@ -274,7 +276,19 @@ Settings live in `/settings.json` on MicroSD with automatic internal `FFat` mirr
 
 ## 14. Bi-Directional LoRa Protocol & Base Station Integration
 
-Operates over Ebyte E220 900 MHz transparent serial (`e220_pacer.py v3.7.1` + **`v0.10.7`**):
+Operates over Ebyte E220 900 MHz transparent serial (`e220_pacer.py v3.7.1` + **`v0.14.15`**):
 * **Content-Independent Macro-Cycle & `Second 0` Uplink:** `e220_pacer.py` streams uninterrupted RTCM3 across `Seconds 1..(N-1)` (`--macro-cycle-s`, default `5 s`), enforces rate-aligned TX cutoffs (`450 / 620 / 680 ms`) in `Second 0`, receives Rover's **`48 B` V3 telemetry frame** (`0xAA 0x55`, `FW:vX.Y.Z`, ANT1/ANT2/baseline/pitch/heading/battery/RSSI/noise, `CRC16-CCITT`), and runs one Mode 0 `C0 C1 C2 C3 00 02` RSSI probe (`680..920 ms`).
 * **3-Rate Synchronized Air Switching (`4.8k / 9.6k / 19.2k`):** Tile 5 `LORA` button triggers `CMD_REQ_RADIO_SWITCH` -> 4 spaced `ACK_SWITCH` frames in `Second 1` -> Mode 3 reconfiguration at `Second 2` (with 60s failsafe rollback).
 * **Arch 2B Async Ping-Pong Mailboxes & `<= 200 B` Coalescing:** Background TCP ingress filters `CRC24Q` frames, drops `<= 28 B` empty MSMs, overwrites per-type latest-value mailboxes (`2.5 s` dynamic / `15.0 s` static TTL), prioritizes metadata (`1005/1006/1033/1230`), uses starvation-fair round robin (`1074` anchor), packs compatible small frames (`<= 200 B`), logs atomic JSON (`/run/rtk_rover_status.json`) + rolling gzip CSVs, and passes 7/7 automated checks in `scripts/stage2_bench_verify.py v1.0.3`.
+
+---
+
+## 15. Android Companion App (`RTK-Rover-Mobile v0.5.23`) & Standalone Offline Mode
+
+The **RTK-Rover-Mobile** Kotlin/Compose app pairs with the 3.5B Rover over **BLE 5.0 (`FICP v1.0.0`)** across six tabs (`Setup`, `Map`/`GIS`, `Guide`/`NAV`, `Pins`/`PIN`, `Waypoints`/`WP`, `Level`/`CMP`):
+
+* **Connected Companion Mode (`BLE`):** Streams `5-10 Hz` live pole-tip telemetry and cellular NTRIP RTCM3 corrections (`STREAM_RX` -> `CRC24Q` -> `rtcm_arbiter` `AUTO/LORA/NTRIP`), syncs Rover SD waypoint CSVs and QC pins (`Room` SQLite Field Book), and mirrors stakeout/survey/calibration controls (`0x82..0x8A`).
+* **Standalone Offline Mode (`ROVER OFFLINE`, Plan 3 Complete):** When Rover BLE is disconnected (and `Auto Offline GPS` is enabled in `Setup`), the app automatically uses the phone's built-in GPS and compass (pure Android SDK, zero Play Services, no cell data required with offline `.mbtiles` or `CAD`):
+  * **Clear Visual Distinction:** Header badges switch to Dodger Blue `PHONE GPS` / `PHN CMP` (`P-CMP` / `P-COG`) / `PHN POS` / `ROVER OFFLINE`, and GIS/NAV plot a **Dodger Blue (`#38BDF8`) dot labeled `"P"`** with a translucent accuracy halo (`CTR P`) instead of the green/yellow Rover `"R"` marker and dual-antenna crossbar.
+  * **Independent Calibrations:** Rover magnetometer calibration (`SEN0696` `BMM350` in `/settings.json`) and Phone compass calibration (Android OS Sensor Hub) are kept strictly separate.
+  * **Battery & Scope Rules:** Phone sensors pause automatically when backgrounded unless `NAV` Audio (`TTS`/`Geiger`) is active. `Map`, `Guide`, `Level`, and `Waypoints` (tagged `pos_fix = PHONE_GPS` with live `h_acc_m`, `v_acc_m`, `sats`, and `(Phone GPS +/-X.Xm)` note provenance) work offline; **`Pins` (`PIN`) QC Monument Survey stays strictly locked to BLE Rover RTK** so meter-grade phone positions never contaminate cm-grade survey logs.
