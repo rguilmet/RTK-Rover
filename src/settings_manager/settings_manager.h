@@ -77,6 +77,7 @@ struct SystemSettings {
     char     ap_password[65];           // SoftAP WPA2 passphrase (>= 8 chars; empty -> per-unit MAC fallback)
     bool     remote_cmd_enabled;        // Opt-in HTTP POST /api/cmd remote control (default false)
     char     remote_cmd_token[64];      // Optional X-FIC-Token shared secret (default "", never sent over BLE)
+    uint16_t axp_charge_ma;             // AXP2101 REG 0x62 charge current limit (100..1000 mA, default 500)
 };
 
 extern struct SystemSettings current_settings;

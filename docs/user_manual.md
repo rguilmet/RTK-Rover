@@ -221,10 +221,14 @@ One tap `< Prev` from Tile 0 opens **Tile 5 (`ui_tile5_settings.c`)** with `15` 
 
 ---
 
-## 11. Wireless Web File Portal & Field Maintenance
+## 11. Wireless Web File Portal, Wi-Fi OTA & Field Maintenance
 
-1. Tap `COMMS` on Tile 5 (Row 5) to cycle from `BLE: ADV` to Wi-Fi (`WIFI: CONN` -> `STA` or `AP`). Connect your phone or laptop to the local STA network (or SoftAP configured by `ap_ssid`/`ap_password` in `/settings.json`, `http://192.168.4.1/`; when `ap_password` is blank, a per-unit `RTK-<MAC>` WPA2 passphrase is logged to serial).
-2. Download `/survey_logged_pins.csv`, `/routes/route_*.csv`, `/nmea/*.log`, `/logs/session_*.log`, `/logs/lifecycle.log`, or `/screenshots/*.bmp`, upload new `waypoints*.csv` files, view `settings.json`, or sync the rover RTC clock in one tap. *(Destructive uploads/deletes return HTTP `423` whenever `REC ON`, active Survey averaging, or `CAL MAG` is running; remote `POST /api/cmd` returns HTTP `403` unless `remote_cmd_enabled` is explicitly `true` with a matching `remote_cmd_token`.)*
+1. Tap `COMMS` on Tile 5 (Row 5) to cycle from `BLE: ADV` to Wi-Fi (`WIFI: CONN` -> `STA` or `AP`). Open **`http://rtk.local/`** (or the LAN IP / SoftAP `http://192.168.4.1/`, configured by `ap_ssid`/`ap_password` in `/settings.json`; when `ap_password` is blank, a per-unit `RTK-<MAC>` WPA2 passphrase is logged to serial).
+2. The offline **Web Portal v2** SPA provides four tabs:
+   - **Files:** Browse MicroSD and Internal Flash (`FFat`) free/total capacity, download `/survey_logged_pins.csv`, `/routes/route_*.csv`, `/logs/session_*.txt`, `/logs/lifecycle.txt`, or `/screenshots/*.bmp`, upload new `waypoints*.csv` or `settings.json`, and batch-delete checked files (`settings.json` stays unchecked by bulk presets and active `session_*.txt` logs return `409`). *(Destructive uploads/deletes/OTA return HTTP `423` whenever `REC ON`, active Survey averaging, or `CAL MAG` is running.)*
+   - **Firmware OTA:** Browser upload of compiled `RTK_Rover.ino.bin` (or CLI push via `fic_ota_push.py --url http://rtk.local --bin ...`), guarded client-side and server-side by `FIC_APP_TAG` (`RTK / ws35b`) before touching `ota_0`/`ota_1`.
+   - **Diagnostics & Live Logs:** Live `/api/health` telemetry and `/api/logs` `FICLOG L1` streaming view.
+   - **Remote Console:** Interactive `POST /api/cmd` runner (returns HTTP `403` unless `remote_cmd_enabled` is explicitly `true` with matching `remote_cmd_token`).
 3. **Developer & AI Bench Diagnostics (`fic_debug_cli.py v1.0.0`):** Connect USB CDC (`COMx`) or Wi-Fi HTTP and run `libraries/Field_Instrument_Core/extras/tools/fic_debug_cli.py --serial COMx <health|life|logdump|cmd "UI ..."|cmd STATUS|cmd SHOT>` for structured `FICLOG L1` logs, stack HWMs, NVS lifecycle telemetry, and automated virtual UI control (`NEXT`, `PREV`, `TILE`, `MODE`, `ANCHOR`, `TAP`, `SWIPE`).
 
 ---
@@ -257,6 +261,7 @@ Settings live in `/settings.json` on MicroSD with automatic internal `FFat` mirr
 | `line_arrow_green_deg` / `line_arrow_amber_deg` | Float | `4.0` / `15.0` | Heading arrow Green and Orange lock windows (`deg`, `R -> B` prioritized). |
 | `map_zoom_m_per_px` / `map_show_route_trail` | Flt / Bool | `0.0` / `true` | Persistent Map zoom (`0.0` = Auto-Fit) and breadcrumb trail toggle. |
 | `remote_cmd_enabled` / `remote_cmd_token` | Bool / Str | `false` / `""` | Opt-in gate & bearer token for HTTP `POST /api/cmd` (`403` by default; excluded from BLE snapshots/logs). |
+| `axp_charge_ma` | Integer | `500` | `AXP2101` `REG 0x62` Li-Ion charge current limit (`100..1000 mA`). |
 
 ---
 

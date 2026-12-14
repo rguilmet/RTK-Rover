@@ -5,6 +5,21 @@ All notable changes to the **RTK Rover** project will be documented in this file
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.16.0] - 2026-12-14
+### Added
+- **Web Portal v2 Offline SPA, `http://rtk.local/` mDNS & Dual-Layer Wi-Fi OTA (`Field_Instrument_Core >= v1.4.0`, [`RTK_Rover.ino`](RTK_Rover.ino)):**
+  - Embedded `FIC_DEFINE_OTA_TAG("RTK", "ws35b", ROVER_FW_SEMVER)` directly in the firmware binary (zero static `DRAM0` cost) and wired `mdns_hostname = "rtk"`, `app_id = "RTK"`, `board_id = "ws35b"`, and `ota_enabled = true` into `FicWebPortalCfg_t`.
+  - Enables the 4-tab zero-CDN Web Portal v2 SPA (`Files`, `Diagnostics`, `Live Logs`, `Remote Console`), checkbox batch delete with `settings.json` guard and active-log `409` protection, `GET /api/info`, `GET /api/logs`, and browser / [`fic_ota_push.py`](../libraries/Field_Instrument_Core/extras/tools/fic_ota_push.py) streaming `POST /api/ota`.
+- **Configurable `AXP2101` Battery Charge Current (`axp_charge_ma`, [`settings_manager.h`](src/settings_manager/settings_manager.h), [`settings_manager.cpp`](src/settings_manager/settings_manager.cpp), [`RTK_Rover.ino`](RTK_Rover.ino)):**
+  - Added `axp_charge_ma` (`uint16_t`, default `500`, clamped `100..1000 mA`) to `SystemSettings` and `/settings.json`, wired into boot `fic_axp2101_init_cfg()` and re-applied via `fic_axp2101_set_charge_current_ma()` after settings load or portal upload.
+
+### Changed
+- **`FICLOG L1` `.txt` Log Format (`Field_Instrument_Core >= v1.4.0`):** Recompiling against `FIC v1.4.0` writes `/logs/session_YYYYMMDD_HHMMSS.txt` and `/logs/lifecycle.txt` for direct mobile/browser inspection.
+
+### Verified
+- `ci_compile_all.ps1 -Target Rover -Jobs 1`: `0` warnings (`2,160,166 B` / `68%` Flash, `77,436 B` / `23%` static `DRAM0`), exported `RTK_Rover.ino.bin` (`2,160,320 B`, `[APP=RTK BOARD=ws35b FW=0.16.0]`, SHA-256 `97a512ac90791531ead3cbe5632f6027599c278a5cb2985c471a375d4843bd42`).
+- Live `COM3` & `http://rtk.local/`: `boot_n=10`, `abn_n=0`, `[PMIC] AXP2101 charge current set: 500mA (REG 0x62=0x0B)`, `dram_free = 57,728..60,976 B` (`BLE=1`) / `76,452 B` (`WIFI=1`) / `104,068 B` (both radios off), `/api/info` (`ota_ready=true`), `/api/health`, `/api/logs`, `/api/files`, and `LOGCFG sd on` -> `/logs/session_20261214_204533.txt` (`26,433 B`) + `/logs/lifecycle.txt` (`249 B`). *(Future cleanup: relocate `s_stem_cache` `2,432 B` and `s_bnd_pts` `1,040 B` from static `.bss` to PSRAM to restore `>= 60 KB` idle headroom under `BLE=1`.)*
+
 ## [v0.15.2] - 2026-12-13
 ### Changed
 - **Shared VFS Free-Space Helper (`Field_Instrument_Core >= v1.3.2`, [`serial_logger.cpp`](src/storage/serial_logger.cpp)):** Replaced the local `esp_vfs_fat_info("/sdcard", ...)` implementation inside `rover_sd_get_space_bytes()` with `fic_fs_get_space_bytes("/sdcard", ...)`, consolidating FAT32 VFS free-space queries across `Field_Instrument_Core` consumers.

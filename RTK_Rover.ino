@@ -33,6 +33,8 @@
 #include "src/rover_power/rover_power.h"
 #include "src/rover_sensors/rover_sensors.h"
 #include "src/ble_bridge/ble_bridge.h"
+
+FIC_DEFINE_OTA_TAG(ROVER_APP_ID, "ws35b", ROVER_FW_SEMVER);
 #include "src/rtcm_arbiter/rtcm_arbiter.h"
 #include "src/diag/rover_diag.h"
 
@@ -155,6 +157,7 @@ extern "C" void rover_on_storage_file_updated(const char *filename, const char *
         Serial.printf("[STORAGE] Refreshed waypoint list after CSV upload (%s)\n", filename);
     } else if (fn.endsWith("settings.json")) {
         load_settings();
+        fic_axp2101_set_charge_current_ma(current_settings.axp_charge_ma, NULL);
         Serial.println("[STORAGE] Reloaded settings.json after upload!");
     }
 }
@@ -663,7 +666,7 @@ void setup()
     fic_device_life_note_i2c_mask(hw_mask);
 
     fic_axp2101_set_log_callback(rover_printf);
-    fic_axp2101_init();
+    fic_axp2101_init_cfg(current_settings.axp_charge_ma);
     fic_rtc_set_log_callback(rover_printf);
     fic_rtc_set_utc_offset_callback(rover_rtc_utc_offset_cb);
     fic_rtc_set_sys_clock_guard_callback(rover_rtc_allow_sys_sync_cb);
@@ -744,6 +747,7 @@ void setup()
 
     // 4. Load Settings, Register Storage & Configure Web Portal, Allocate PSRAM Beam AHRS & CSV Waypoints
     init_settings_manager();
+    fic_axp2101_set_charge_current_ma(current_settings.axp_charge_ma, NULL);
     if (fic_rtc_is_online()) {
         FicRtcTime_t boot_rtc = fic_rtc_get_time();
         time_t boot_utc = time(NULL);
@@ -798,6 +802,10 @@ void setup()
         wcfg.is_remote_cmd_enabled_cb = settings_is_remote_cmd_enabled;
         wcfg.get_remote_cmd_token_cb  = settings_get_remote_cmd_token;
         wcfg.on_remote_cmd_rx_cb      = rover_note_remote_cmd_rx;
+        wcfg.mdns_hostname            = "rtk";
+        wcfg.app_id                   = ROVER_APP_ID;
+        wcfg.board_id                 = "ws35b";
+        wcfg.ota_enabled              = true;
         fic_web_portal_configure(&wcfg);
     }
     rover_sensors_ahrs_init();

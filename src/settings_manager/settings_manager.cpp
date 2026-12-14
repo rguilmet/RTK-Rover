@@ -86,7 +86,8 @@ struct SystemSettings current_settings = {
     "RTK_Rover_AP",   // ap_ssid
     "",               // ap_password (>= 8 chars in /settings.json; empty -> per-chip MAC fallback)
     false,            // remote_cmd_enabled (opt-in HTTP POST /api/cmd remote control)
-    ""                // remote_cmd_token (optional X-FIC-Token secret; never exposed over BLE/logs)
+    "",               // remote_cmd_token (optional X-FIC-Token secret; never exposed over BLE/logs)
+    500U              // axp_charge_ma (AXP2101 REG 0x62 charge current limit: 100..1000 mA)
 };
 
 volatile bool settings_dirty = false;
@@ -156,7 +157,8 @@ static bool non_index_settings_equal(const SystemSettings &a, const SystemSettin
            strcmp(a.ap_ssid,     b.ap_ssid)     == 0 &&
            strcmp(a.ap_password, b.ap_password) == 0 &&
            a.remote_cmd_enabled == b.remote_cmd_enabled &&
-           strcmp(a.remote_cmd_token, b.remote_cmd_token) == 0;
+           strcmp(a.remote_cmd_token, b.remote_cmd_token) == 0 &&
+           a.axp_charge_ma      == b.axp_charge_ma;
 }
 
 extern "C" bool settings_lock(uint32_t timeout_ms) {
@@ -498,6 +500,12 @@ extern "C" void load_settings(void) {
                           loaded.remote_cmd_token,
                           sizeof(loaded.remote_cmd_token));
     }
+    if (!doc["axp_charge_ma"].isNull()) {
+        int ma = doc["axp_charge_ma"].as<int>();
+        if (ma < 100) ma = 100;
+        if (ma > 1000) ma = 1000;
+        loaded.axp_charge_ma = (uint16_t)ma;
+    }
 
     if (settings_lock(0U)) {
         current_settings = loaded;
@@ -617,6 +625,7 @@ extern "C" void save_settings(void) {
     doc["ap_password"]               = snap.ap_password;
     doc["remote_cmd_enabled"]        = snap.remote_cmd_enabled;
     doc["remote_cmd_token"]          = snap.remote_cmd_token;
+    doc["axp_charge_ma"]             = snap.axp_charge_ma;
     doc["enable_serial_logging"]     = snap.enable_serial_logging;
     doc["enable_nmea_logging"]       = snap.enable_nmea_logging;
     doc["enable_rtcm_logging"]       = snap.enable_rtcm_logging;

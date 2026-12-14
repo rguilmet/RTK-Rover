@@ -1,8 +1,8 @@
 # RTK Rover - Project Overview
 
-**Document Version:** `v2.15.0`  
-**Last Updated:** December 13, 2026  
-**Firmware Target:** `v0.15.0` (`Field_Instrument_Core >= v1.3.1`; `RTK-Rover-Mobile v0.5.23`; standalone snapshot at Git tag `v0.10.10`)  
+**Document Version:** `v2.16.0`  
+**Last Updated:** December 14, 2026  
+**Firmware Target:** `v0.16.0` (`Field_Instrument_Core >= v1.4.0`; `RTK-Rover-Mobile v0.5.23`; standalone snapshot at Git tag `v0.10.10`)  
 **Python Ecosystem Target:** `e220_pacer.py v3.7.1` | `stage2_bench_verify.py v1.0.3` | `cogo_solver.py v1.2.0` | `fic_debug_cli.py v1.0.0`  
 **Mechanical CAD Baseline:** `v2.2.7`  
 **License:** GNU General Public License v3.0 (`GPLv3`)  
@@ -101,14 +101,14 @@ In dense forest canopy when secondary (`ANT2`) carrier lock drops, `nav_heading_
   * **`task_audio_beep` (`"FicAudio"`, Priority 4):** `< 1 ms` ES8311 I2S tone/chirp synthesis driven by `fic_audio_beeper` inside `Field_Instrument_Core`.
   * **`fic_lvgl_port_task` (`"LVGL"`, Priority 3):** Renders the modular 6-tile LVGL 9 UI (`src/lvgl_port/`, `10` UI `.c` + `2` `.h` modules `<= 800 L`), runs `0 ms` same-frame button recomputation (`refresh_t0_guidance_readout_immediately()`), and services lock-free one-shot PSRAM framebuffer screenshot requests (`fic_lvgl_capture_framebuffer()`) and `fic_ui_sim` virtual touch inputs directly inside flush/idle ticks without Core 1 mutex starvation.
   * **`task_display_and_audio` (`"RoverUI"`, Priority 2):** Exclusive `I2C0` + `I2C1` owner (`400 kHz`, `.scl_wait_us = 20000`, `fic_i2c_lock_port()` mutexes, lock-safe `*_ptr_port()` device handles across Tier-2 `reinit_gen`, 18-clock GPIO SCL bus-clear, automatic bus reinit, `0x61`/`0x71` sentinel filters): polls touch, `SEN0696` (`25-30 Hz` / `~3 Hz` baro), `QMI8658` (`1 Hz` continuous pose polling while `SEN0696` is online using QMI8658C `syncSmpl` + `CTRL_CMD_AHB_CLOCK_GATING` + `31.25 Hz` ODR for zero `0x103` bus stalls), `PCF85063`, and `AXP2101`; drains Priority-2 pending UI tile/mode/anchor switches; runs audio guidance (`L/R` chirps + Geiger/Beeps), `CAL MAG` capture, and safe Auto-Off countdown/logger flush.
-  * **`loopTask` (Priority 1, `10 KB` stack):** Executes 5s debounced `save_settings()` with smart `FFat` skip (`non_index_settings_equal()`), hosts `fic_web_portal_handle()` (`2048 B` `fs_mux`-guarded chunked SD downloads + authenticated `POST /api/cmd` when `remote_cmd_enabled=true`), polls `fic_cmd_tick()` (`rover_diag.cpp` + `fic_cmd_router` USB CDC CLI & `60 s` `FIC_LOG_AGG` KPIs), drives `fic_ble_companion_loop()` (`0x81` 89-byte telemetry, `0x82..0x8A` FICP Rover RPCs in `src/ble_bridge/ble_bridge_rpc.cpp`, `0xA1` `EVT_ROVER_SURVEY_RESULT`, `250 ms` local-UI `MSG_STATE_EVENT` reflection, and `waypoint_remote_ext.cpp` ad-hoc point/line stakeout overrides), flushes PSRAM ring loggers (`fic_log_ctrl` + `fic_ring_logger`), commits `fic_device_life` NVS counters cleanly, and executes 24-bit BMP screenshot writes (`fic_screenshot_save_bmp()`, `2`-row DMA chunk buffer, `FFat` fallback, `460,854 B` post-`close()` check).
-* **Shared BSP & Core Library (`Field_Instrument_Core >= v1.3.1`):**
-  * Provides `waveshare_s3_35b.h`, dual-bus `fic_i2c_bsp`, `tca9554`, `fic_lvgl_port`, `fic_screenshot`, `esp_codec_dev`/`codec_board`/`fic_audio_beeper`, `fic_qmi8658`, `fic_sen0696`, `fic_pcf85063`, `fic_axp2101`, `fic_matrix_math`, `fic_ahrs_9dof`, `fic_ble_companion`, `fic_fs_manager`/`fic_log_ctrl`/`fic_device_life`/`fic_cmd_router`/`fic_ui_sim`/`fic_ring_logger`/`fic_settings_json`, and `fic_web_portal`.
+  * **`loopTask` (Priority 1, `10 KB` stack):** Executes 5s debounced `save_settings()` with smart `FFat` skip (`non_index_settings_equal()`), hosts `fic_web_portal_handle()` (`http://rtk.local/` mDNS, `2048 B` `fs_mux`-guarded chunked SD downloads, batch delete, streaming `POST /api/ota` with `FIC_APP_TAG` guard, and authenticated `POST /api/cmd` when `remote_cmd_enabled=true`), polls `fic_cmd_tick()` (`rover_diag.cpp` + `fic_cmd_router` USB CDC CLI & `60 s` `FIC_LOG_AGG` KPIs), drives `fic_ble_companion_loop()` (`0x81` 89-byte telemetry, `0x82..0x8A` FICP Rover RPCs in `src/ble_bridge/ble_bridge_rpc.cpp`, `0xA1` `EVT_ROVER_SURVEY_RESULT`, `250 ms` local-UI `MSG_STATE_EVENT` reflection, and `waypoint_remote_ext.cpp` ad-hoc point/line stakeout overrides), flushes PSRAM ring loggers (`fic_log_ctrl` + `fic_ring_logger`), commits `fic_device_life` NVS counters cleanly, and executes 24-bit BMP screenshot writes (`fic_screenshot_save_bmp()`, `2`-row DMA chunk buffer, `FFat` fallback, `460,854 B` post-`close()` check).
+* **Shared BSP & Core Library (`Field_Instrument_Core >= v1.4.0`):**
+  * Provides `waveshare_s3_35b.h`, dual-bus `fic_i2c_bsp`, `tca9554`, `fic_lvgl_port`, `fic_screenshot`, `esp_codec_dev`/`codec_board`/`fic_audio_beeper`, `fic_qmi8658`, `fic_sen0696`, `fic_pcf85063`, `fic_axp2101` (configurable `100..1000 mA` `REG 0x62` charge current via `axp_charge_ma`), `fic_matrix_math`, `fic_ahrs_9dof`, `fic_ble_companion`, `fic_fs_manager`/`fic_log_ctrl`/`fic_device_life`/`fic_cmd_router`/`fic_ui_sim`/`fic_ring_logger`/`fic_settings_json`, and `fic_web_portal` + `fic_ota_tag.h`.
 
-### Memory Partitioning (`v0.15.0` Compiled Output & PSRAM Allocation)
-* **Binary Image:** `2,084,970 B` (`66%` of `3,145,728 B` app slot under `app3M_fat9M_16MB`), `0` compiler warnings (`--warnings default`).
+### Memory Partitioning (`v0.16.0` Compiled Output & PSRAM Allocation)
+* **Binary Image:** `2,160,166 B` (`68%` of `3,145,728 B` app slot under `app3M_fat9M_16MB`), `0` compiler warnings (`--warnings default`).
 * **8 MB Octal PSRAM:** Dual RGB565 framebuffers (`614.4 KB`), `nmea` (`32 KB`), `fic_log_ctrl` dual `32 KB` (`LOGDUMP` + SD) rings + `320 B` line buffer, `rtcm`/`route` ring buffers, `g_waypoints` (`MAX_WAYPOINTS = 128`), `CAL MAG` sample array, BLE companion rings, and ~400+ LVGL 9 UI objects scoped via `heap_caps_malloc_extmem_enable(64)` -> `4096`.
-* **Internal `DRAM0` / DMA SRAM:** Static global dynamic usage = **`73,972 B` (`22%` of `327,680 B`)** (under the `<= 25% / 80 KB` gate with NimBLE compiled in; `64,320 B` free heap live at boot with BLE active).
+* **Internal `DRAM0` / DMA SRAM:** Static global dynamic usage = **`77,436 B` (`23%` of `327,680 B`)** (under the `<= 25% / 80 KB` gate with NimBLE + `ESPmDNS` + OTA compiled in; `60,976 B` free post-setup / `~58 KB` idle with `BLE=1`, `76,452 B` under `WIFI=1`).
 
 ---
 

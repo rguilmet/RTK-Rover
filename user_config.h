@@ -7,8 +7,8 @@
 // =========================================================================
 // Firmware Identity & Semantic Versioning
 // =========================================================================
-#define ROVER_FIRMWARE_VERSION "v0.15.2"
-#define ROVER_FW_SEMVER        "0.15.2"
+#define ROVER_FIRMWARE_VERSION "v0.16.0"
+#define ROVER_FW_SEMVER        "0.16.0"
 #define ROVER_APP_ID           "RTK"
 
 // =========================================================================
