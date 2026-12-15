@@ -141,16 +141,16 @@ Historical release notes for **RTK Rover** prior to `v0.9.0` (including `CAD v1.
 ## [docs/mechanical/cad v2.0.0] - 2026-11-20
 ### Changed & Redesigned
 - **Open-Frame Back Chassis, Lift-Off Cover, Option B2 Swappable Pods & Option H1 Slim Visor ([`rover_specs.py`](docs/mechanical/cad/rover_specs.py) `v2.0.0`, [`generate_rover_enclosure.py`](docs/mechanical/cad/generate_rover_enclosure.py) `v2.0.0`, [`rtk_rover_enclosure.scad`](docs/mechanical/cad/rtk_rover_enclosure.scad), [`docs/mechanical/cad/README.md`](docs/mechanical/cad/README.md)):**
-  - Redesigned the enclosure (`120.0 x 180.0 x 28.0 mm` main electronics chassis — `11.3 mm` thinner than `v1.1.0`) directly around the `11` hardware reference STEP models (`step/REF-*.stp`), verifying `0.0000 mm^3` boolean overlap across all `11` printed-part pairs and all `22` printed-vs-real-STEP hardware checks.
+  - Redesigned the enclosure (`120.0 x 180.0 x 28.0 mm` main electronics chassis -- `11.3 mm` thinner than `v1.1.0`) directly around the `11` hardware reference STEP models (`step/REF-*.stp`), verifying `0.0000 mm^3` boolean overlap across all `11` printed-part pairs and all `22` printed-vs-real-STEP hardware checks.
   - **`Back_Chassis_Frame` (All Modules + Bulkheads Integrated):** Mounts `Waveshare 3.5B`, under-display `RTC Coin Cell` C-clip cradle (`X = +18.5, Y = 46.0`), `Holybro UM982`, `E220` LoRa, `Power Board`, and flat lower-left `Speaker` pedestal onto one rear chassis tray with an integral **Top L-Wall** (`GX-12`, `E220 SMA`, `UM982 SMAs` with 45-deg self-supporting teardrops) and integral **Right Plunger & MicroSD Flange** carrying `3` captive 45-deg tactile plungers (`Button_Plungers`).
-  - **Clean Lift-Off `Top_Cover` (`6` Symmetric Front-Entry `M3` Screws):** Houses zero components/connectors — only the flush `R3.0` glass bezel (`Waveshare` exact corner radius), gabled `USB-C` cutout, speaker acoustic grille slots, `4` `UM982` LED light pipes + `SWITCH` pinhole, and `Option H1` bezel U-groove — notched cleanly so it lifts straight off without disturbing wiring or antennas.
+  - **Clean Lift-Off `Top_Cover` (`6` Symmetric Front-Entry `M3` Screws):** Houses zero components/connectors -- only the flush `R3.0` glass bezel (`Waveshare` exact corner radius), gabled `USB-C` cutout, speaker acoustic grille slots, `4` `UM982` LED light pipes + `SWITCH` pinhole, and `Option H1` bezel U-groove -- notched cleanly so it lifts straight off without disturbing wiring or antennas.
   - **Option B2 Swappable External Battery/Pole Pods (`5000 mAh` & `10000 mAh`):** 2-piece support-free flat-bed cradles (`Battery_Cradle_5000`/`10000`) and twin `1/4"-20` Ruthex lids (`Pole_Lid_5000`/`10000`) sharing a `4 x M3` (`80 x 100 mm`) rear mount and `9 x 14 mm` stadium battery JST pass-through slot.
   - **Option H1 `Slim_Sun_Shield`:** `1.6 mm` PETG tapered U-visor plugging flush into the reinforced `1.9 x 1.8 mm` `Top_Cover` groove (eliminating magnets and side bosses); moved binary SolidEdge `.par`/`.asm`/`.cfg`/`.log` and `REF-*.stl` artifacts to `RTK_Rover_Private/save/mechanical/cad_ref/`.
 
 ## [docs/mechanical/cad v1.1.0] - 2026-11-18
 ### Changed & Fixed
 - **Sun_Shield Right-Side Flush Fit, Rear-Cover Power Board Mount & Symmetric Top-Left Corner Screw ([`rover_specs.py`](docs/mechanical/cad/rover_specs.py) `v1.1.0`, [`generate_rover_enclosure.py`](docs/mechanical/cad/generate_rover_enclosure.py) `v1.1.0`, [`rtk_rover_enclosure.scad`](docs/mechanical/cad/rtk_rover_enclosure.scad), [`docs/mechanical/cad/README.md`](docs/mechanical/cad/README.md)):**
-  - Relocated the `4` `Sun_Shield` `Dia 6 x 2 mm` N52 magnets onto the wide **Left (`X = -16.8`)** and **Top (`Y = 105.0`, above LCD)** bezel strips and replaced right-side magnets with slim flush `Dia 3.0 mm` registration dimples (`X = +54.4`, `Dia 5.2 mm` internal pads) plus widened `Sun_Shield` (`81.5 x 106.0 mm`, `X=[-23.5..+58.0]`) — eliminating `Front_Shell` side wall protrusions (`exact [-59.00, 59.00] mm` outer flush) and `Sun_Shield` edge notches.
+  - Relocated the `4` `Sun_Shield` `Dia 6 x 2 mm` N52 magnets onto the wide **Left (`X = -16.8`)** and **Top (`Y = 105.0`, above LCD)** bezel strips and replaced right-side magnets with slim flush `Dia 3.0 mm` registration dimples (`X = +54.4`, `Dia 5.2 mm` internal pads) plus widened `Sun_Shield` (`81.5 x 106.0 mm`, `X=[-23.5..+58.0]`) -- eliminating `Front_Shell` side wall protrusions (`exact [-59.00, 59.00] mm` outer flush) and `Sun_Shield` edge notches.
   - Moved the **`20 x 80 x 22H mm` Power Board** `4 x M2` Ruthex standoffs (`6.5 mm` tall) onto **`Rear_Cover`** (`PB_CX = -45.5`) and shifted the centered Battery bay (`BAT_CX = +9.0`) + Option 3 `ADAPTER_M3` grid (`X = -31.0, +49.0`) so both the Battery and Switched `+5V` Power Board reside on the single Rear Cover.
   - Moved the Top-Left `M3` cover closure boss up into the symmetric Top-Left corner (`-53.5, 174.5`) and shifted `GX-12` (`GX12_X = -39.0`, `E220_CX = -8.5`) to preserve clean wrench/nut clearance; regenerated all `.step`, `.stl`, `.dxf`, and `previews/*.png` outputs (`0.00 mm^3` overlap across all 20 audit checks).
 
@@ -299,7 +299,7 @@ Historical release notes for **RTK Rover** prior to `v0.9.0` (including `CAD v1.
 
 ### Added & Updated
 - **Stage 1 Multi-Rate Benchmarks Archived (`21 dBm` & `30 dBm`), `e220-reference.md v3.0`, and Mode 0 Exit Probe ([`scripts/bench_e220_multirate.py`](scripts/bench_e220_multirate.py) `v1.0.3`, [`docs/benchmarks/e220_stage1_20261116/README.md`](docs/benchmarks/e220_stage1_20261116/README.md), [`docs/e220-reference.md`](docs/e220-reference.md), [`docs/plans/plan_async_mailbox_lora_transport_analysis.md`](docs/plans/plan_async_mailbox_lora_transport_analysis.md)):**
-  - Captured and scrubbed the full unattended Stage 1 hardware datasets (`21 dBm` and `30 dBm` across `4.8k`, `9.6k`, and `19.2k` from `test/_047`: `100.0%` `6/6` suites passing at `30 dBm`, `1,303/1,303` thermal soak frames, `120/120` Mode 3 switches, `1,620/1,620` framing PER, and `4.7–6.0 ms` idle Mode 0 RSSI down to `20 ms` turnaround) into versioned [`docs/benchmarks/e220_stage1_20261116/`](docs/benchmarks/e220_stage1_20261116/README.md).
+  - Captured and scrubbed the full unattended Stage 1 hardware datasets (`21 dBm` and `30 dBm` across `4.8k`, `9.6k`, and `19.2k` from `test/_047`: `100.0%` `6/6` suites passing at `30 dBm`, `1,303/1,303` thermal soak frames, `120/120` Mode 3 switches, `1,620/1,620` framing PER, and `4.7--6.0 ms` idle Mode 0 RSSI down to `20 ms` turnaround) into versioned [`docs/benchmarks/e220_stage1_20261116/`](docs/benchmarks/e220_stage1_20261116/README.md).
   - Updated [`docs/e220-reference.md`](docs/e220-reference.md) to `v3.0` (reconciling Table `6.1` `ToA` and throughput capacity with empirical `186.7 / 282.8 / 442.8 ms` `200 B` measurements, documenting `30 dBm` XTAL thermal soak stability, `20 ms` turnaround, idle burst FIFO tolerance, and post-Mode-3 Mode-0 liveness checks) and updated [`docs/plans/plan_async_mailbox_lora_transport_analysis.md`](docs/plans/plan_async_mailbox_lora_transport_analysis.md) to `v1.2.0` with recalibrated Max-Sat / Avg-SV macro-cycle projections.
   - Updated [`scripts/bench_e220_multirate.py`](scripts/bench_e220_multirate.py) to `v1.0.3`: added a post-Mode-3 `C0 C1 C2 C3 00 02` Mode 0 liveness probe + clean `(1,1)->(0,0)` bounce inside `configure_registers()` (eliminating the rare `21 dBm` Test 6 `@ 9.6k` silent Mode-0 exit desync) and separated the `<= 3.0 kbps` (`2.4k`) `ToA` fallback branch in `estimate_subpacket_air_s()` / `estimate_frame_air_s()`.
 
@@ -315,7 +315,7 @@ Historical release notes for **RTK Rover** prior to `v0.9.0` (including `CAD v1.
 
 ### Fixed & Calibrated
 - **Silicon-Calibrated `test/_045` `ToA` Model & True Minimum Guard Sweep ([`scripts/bench_e220_multirate.py`](scripts/bench_e220_multirate.py) `v1.0.2`, [`docs/e220-reference.md`](docs/e220-reference.md)):**
-  - Updated `estimate_subpacket_air_s()`, added `estimate_frame_air_s()`, and updated `send_paced_frame()` (`201..400 B`) to match the Stage 1 `test/_045` hardware curves measured at `1 ms` FTDI latency (`<= 1.9 ms` max fit error across all `18..400 B` bins at `4.8k`, `9.6k`, and `19.2k` — e.g., `200 B = 443.2 ms`, `316 B = 696.6 ms`, `400 B = 847.2 ms` at `4.8 kbps`, removing `+250–490 ms` of hidden phantom cushion during `Test 2` guard sweeps).
+  - Updated `estimate_subpacket_air_s()`, added `estimate_frame_air_s()`, and updated `send_paced_frame()` (`201..400 B`) to match the Stage 1 `test/_045` hardware curves measured at `1 ms` FTDI latency (`<= 1.9 ms` max fit error across all `18..400 B` bins at `4.8k`, `9.6k`, and `19.2k` -- e.g., `200 B = 443.2 ms`, `316 B = 696.6 ms`, `400 B = 847.2 ms` at `4.8 kbps`, removing `+250--490 ms` of hidden phantom cushion during `Test 2` guard sweeps).
   - Fixed the two Test 5 failure modes exposed in `test/_045` (`17/20`): added a `20 ms` settling pause (plus 1 `25 ms` retry) between `0xC2` confirmation and `verify_read` (`_mode3_read_6()`) inside `configure_registers()` to eliminate `verify_mismatch:none` (Cycle 4 rows `15`/`17`), extended Mode 3 -> Mode 0 exit settle from `45 ms` to `80 ms` (`25 ms` pre-baud + `55 ms` post-baud) plus `40 ms` pre-ping settle in `run_test_5_switch_endurance()` (Cycle 3 row `12` `9.6k -> 4.8k` `rf_ok=0`), and logged `rx_found`/`crc`/`orph` diagnostics on any RF ping miss.
 
 ## [bench_e220_multirate.py v1.0.1] - 2026-11-16
@@ -376,7 +376,7 @@ Historical release notes for **RTK Rover** prior to `v0.9.0` (including `CAD v1.
 
 ### Fixed
 - **Collision-Free 1.0 Hz GPS-Disciplined RSSI Micro-Slot (`src/e220_driver/e220_driver.cpp`, `scripts/e220_pacer.py v3.6.2`):**
-  - Replaced heuristic mid-epoch `inter_epoch_gap` (`420..780 ms`) polling — which collided with queued `1006`/`1230`/back-to-back RTCM bursts at `9.6k`/`19.2k` in `test/_039` — with a deterministic **1.0 Hz GPS-disciplined end-of-second quiet slot (`880..950 ms` in Seconds 1..4)** paired with a Base downlink cutoff (`_get_sec1_to_4_downlink_cutoff_ms() = 850.0 ms` @ `> 5.0 kbps`, plus `760..955 ms` post-uplink in Second 0, `E220_RSSI_POLL_INTERVAL_MS = 750 ms`), keeping full **1.0 Hz real-time Signal Quality Meter (RSSI + Ambient Noise Floor)** responsiveness with zero RTCM collisions.
+  - Replaced heuristic mid-epoch `inter_epoch_gap` (`420..780 ms`) polling -- which collided with queued `1006`/`1230`/back-to-back RTCM bursts at `9.6k`/`19.2k` in `test/_039` -- with a deterministic **1.0 Hz GPS-disciplined end-of-second quiet slot (`880..950 ms` in Seconds 1..4)** paired with a Base downlink cutoff (`_get_sec1_to_4_downlink_cutoff_ms() = 850.0 ms` @ `> 5.0 kbps`, plus `760..955 ms` post-uplink in Second 0, `E220_RSSI_POLL_INTERVAL_MS = 750 ms`), keeping full **1.0 Hz real-time Signal Quality Meter (RSSI + Ambient Noise Floor)** responsiveness with zero RTCM collisions.
   - Gated late `0xC1 0x00` RSSI interception in `e220_process_rx_stage()` strictly to within `250 ms` of an issued `C0 C1 C2 C3` query (`allow_late_rssi`) and bounded `noise_raw` (`0x80..0xE4`, `-128..-28 dBm`) / `pkt_raw` (`0x80..0xF6`, `-128..-10 dBm`) across direct and late parsers so RTCM payloads cannot spoof RSSI readings.
 - **4.8 kbps ToA Calibration, Guard Delay & `1074` Starvation Elimination (`scripts/e220_pacer.py v3.6.2`):**
   - Calibrated `estimate_subpacket_air_s()` at `<= 5.0 kbps` (`eff = 0.60`, preamble `0.022 s`, giving `622.0 ms` for `200 B` and `180.3 ms` for `41 B`) and enforced a `>= 50 ms` inter-frame guard delay (`_get_effective_guard_delay_s()`) so Subpacket 2 tails on `1074` are never clipped by subsequent frames at `4.8 kbps`.
@@ -422,7 +422,7 @@ Historical release notes for **RTK Rover** prior to `v0.9.0` (including `CAD v1.
   - Updated `lora_rate_btn_cb()` to cycle across all three Phase 9 air-rates (`19.2k -> 9.6k -> 4.8k -> 19.2k`) based on the queued target rate when pending (`e220_is_rate_switch_pending() ? e220_get_requested_air_rate() : e220_get_active_air_rate()`).
   - Updated `e220_request_air_rate_switch()` to allow rapid rate cycling until the Second 0 over-the-air request is transmitted (`s_rate_switch_req_tx_ms == 0 && !s_rate_switch_ack_received`), cleanly cancelling the pending switch if cycled back to `s_active_air_rate`.
 - **Near-Realtime Collision-Free Mode 0 RSSI Polling (`src/e220_driver/e220_driver.cpp`):**
-  - Added `last_terminal_msm_rx_ms` (`1094`, `1084` at `<= 10.0k`, `1074` at `<= 5.0k`) and `inter_epoch_gap` (`15..45 ms` after terminal MSM completion while `sf_ms` is `420..780 ms`, leaving `>= 220 ms` idle silence before the next 1 Hz epoch), alongside Second 0 `post_uplink_gap` (`780..890 ms`), delivering `~1.8–2.0 s` LoRa dBm updates without colliding with incoming 2-subpacket RTCM frames.
+  - Added `last_terminal_msm_rx_ms` (`1094`, `1084` at `<= 10.0k`, `1074` at `<= 5.0k`) and `inter_epoch_gap` (`15..45 ms` after terminal MSM completion while `sf_ms` is `420..780 ms`, leaving `>= 220 ms` idle silence before the next 1 Hz epoch), alongside Second 0 `post_uplink_gap` (`780..890 ms`), delivering `~1.8--2.0 s` LoRa dBm updates without colliding with incoming 2-subpacket RTCM frames.
 
 ### Fixed
 - **Air-Rate Switch Synchronization Hardening (`scripts/e220_pacer.py v3.5.2`, `src/e220_driver/e220_driver.cpp`):**
@@ -487,10 +487,10 @@ Historical release notes for **RTK Rover** prior to `v0.9.0` (including `CAD v1.
 
 ### Fixed
 - **Sub-Millisecond Tactile Audio & Elimination of Waypoint/File Selection Lag (`test/_034`):**
-  - Resolved the ~0.9–1.9s delay between tapping waypoint (`<` / `>`) or file navigation buttons and hearing the confirmation beep / seeing updated target guidance metrics (`Dist`, `Steer`, `dN/dE` offsets).
-  - **Root Cause 1 — Timestamp Race & Synchronous 4-File `FFat` Flash Stall on UI Thread:** Button callbacks run on `lvgl_port_task` (Priority 3), which set `settings_dirty = true` before writing `last_settings_change_ms = millis()`. When `task_display_and_audio` (Priority 2) woke up with an older `now_ms`, unsigned subtraction `(uint32_t)(now_ms - last_settings_change_ms)` underflowed to `~4,294,967,290 >= 4000`, firing `save_settings()` **immediately on the button press** (writing `/settings.json.tmp` and `/settings.json` to both MicroSD and internal SPI Flash `FFat`, stalling `task_display_and_audio` for `800–2,180 ms` before `beepQueue` was drained).
-  - **Root Cause 2 — Audio Coupled to `RoverUI` Task:** `beepQueue` was drained at the bottom of `task_display_and_audio` (Priority 2), so any LVGL mutex wait or SD/flash write delayed physical I2S tone generation.
-  - **Root Cause 3 — Cross-Core Guidance Readout Delay & 1-Byte CSV Reads:** `wp_prev_cb` / `wp_next_cb` updated `t0_target_lbl` immediately in the callback, but `t0_dist_lbl`, `t0_steer_lbl`, and `t0_offsets_lbl` waited for `task_rover_core0` and `update_rover_ui()` on a subsequent cycle; meanwhile `waypoint_load_csv()` used byte-by-byte `f.readStringUntil('\n')` heap `String` allocations.
+  - Resolved the ~0.9--1.9s delay between tapping waypoint (`<` / `>`) or file navigation buttons and hearing the confirmation beep / seeing updated target guidance metrics (`Dist`, `Steer`, `dN/dE` offsets).
+  - **Root Cause 1 -- Timestamp Race & Synchronous 4-File `FFat` Flash Stall on UI Thread:** Button callbacks run on `lvgl_port_task` (Priority 3), which set `settings_dirty = true` before writing `last_settings_change_ms = millis()`. When `task_display_and_audio` (Priority 2) woke up with an older `now_ms`, unsigned subtraction `(uint32_t)(now_ms - last_settings_change_ms)` underflowed to `~4,294,967,290 >= 4000`, firing `save_settings()` **immediately on the button press** (writing `/settings.json.tmp` and `/settings.json` to both MicroSD and internal SPI Flash `FFat`, stalling `task_display_and_audio` for `800--2,180 ms` before `beepQueue` was drained).
+  - **Root Cause 2 -- Audio Coupled to `RoverUI` Task:** `beepQueue` was drained at the bottom of `task_display_and_audio` (Priority 2), so any LVGL mutex wait or SD/flash write delayed physical I2S tone generation.
+  - **Root Cause 3 -- Cross-Core Guidance Readout Delay & 1-Byte CSV Reads:** `wp_prev_cb` / `wp_next_cb` updated `t0_target_lbl` immediately in the callback, but `t0_dist_lbl`, `t0_steer_lbl`, and `t0_offsets_lbl` waited for `task_rover_core0` and `update_rover_ui()` on a subsequent cycle; meanwhile `waypoint_load_csv()` used byte-by-byte `f.readStringUntil('\n')` heap `String` allocations.
   - **Dedicated Priority-4 Real-Time Audio Task (`task_audio_beep` / `"RoverAudio"`):** Extracted `beepQueue` servicing into a dedicated Core 1 task at Priority 4 (above `lvgl_port_task` Priority 3 and `RoverUI` Priority 2). Tactile button presses now wake `RoverAudio` immediately via `xQueueReceive(..., portMAX_DELAY)` and synthesize ES8311 I2S DMA audio within **`< 1 ms`**.
   - **Same-Frame (`0 ms`) Guidance Readout & `<= 2 ms` Core 0 Wakeup:** Added `refresh_t0_guidance_readout_immediately()` inside `src/lvgl_port/lvgl_port.c` so `t0_dist_lbl`, `t0_steer_lbl`, `t0_offsets_lbl`, `t0_scale_lbl`, and `t0_tgt_hdg_lbl` recompute on the **exact same LVGL frame** as `t0_target_lbl` / `t2_file_lbl`. Added `g_waypoint_change_seq` so `task_rover_core0` wakes within `<= 2 ms` to push updated canvas vectors and resets `s_last_audio_ms` proximity audio cadence on target switch.
   - **Background Settings Persistence & Smart `FFat` Mirror Skip (`settings_manager.cpp`, `RTK_Rover.ino`):** Moved debounced `save_settings()` out of `RoverUI` into the Priority-1 background `loop()` with a signed 5-second quiet debounce (`(int32_t)(now_ms - dirty_ts) >= 5000`) and ordered `last_settings_change_ms` write before `settings_dirty = true` (`__sync_synchronize()`). Added `non_index_settings_equal()` so stepping through `active_waypoint_index` when MicroSD is mounted saves only to SD `/settings.json` (`< 35 ms`) and skips redundant 1.5s internal SPI Flash `FFat` wear-leveling erases unless configuration parameters or `active_waypoint_file` changed.
@@ -517,7 +517,7 @@ Historical release notes for **RTK Rover** prior to `v0.9.0` (including `CAD v1.
 
 ### Fixed
 - **Wi-Fi Station & SoftAP Radio Initialization Failure (`ESP_ERR_NO_MEM` / `DRAM0` Exhaustion):**
-  - Identified and resolved the root cause of persistent Wi-Fi connection failures (`Status: 254 (WL_STOPPED)`, `WiFi.scanNetworks() -> -2`, `WiFi.begin() -> 4 (WL_CONNECT_FAILED)`, and `WiFi.softAPIP() -> 0.0.0.0`) introduced as features grew across `v0.3.0`–`v0.7.0`.
+  - Identified and resolved the root cause of persistent Wi-Fi connection failures (`Status: 254 (WL_STOPPED)`, `WiFi.scanNetworks() -> -2`, `WiFi.begin() -> 4 (WL_CONNECT_FAILED)`, and `WiFi.softAPIP() -> 0.0.0.0`) introduced as features grew across `v0.3.0`--`v0.7.0`.
   - Binary section analysis (`RTK_Rover.ino.elf`) revealed `.dram0.bss` + `.dram0.data` + `.dram0.dummy` had grown to **213.3 KB**, leaving insufficient contiguous internal 8-bit/DMA SRAM (`DRAM0`) for `esp_wifi_init()` / `esp_wifi_start()` (which silently returned `ESP_ERR_NO_MEM` under `DebugLevel=none` with `CONFIG_SPIRAM_MALLOC_RESERVE_INTERNAL=0`).
   - Migrated **82,944 B** of non-DMA static `.dram0.bss` buffers into 8MB Octal PSRAM (`MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT` with internal RAM fallback):
     - `serial_logger` ring buffer (`32,768 B`)
@@ -573,7 +573,7 @@ Historical release notes for **RTK Rover** prior to `v0.9.0` (including `CAD v1.
 - **Wi-Fi Portal Mode IP Resolution (`http://0.0.0.0/` Bug):**
   - Resolved issue where SoftAP fallback returned `0.0.0.0` on Tile 1 and Tile 4 when Station mode timed out or credentials were unconfigured.
   - Added explicit static AP IP configuration (`WiFi.softAPConfig(192.168.4.1, 192.168.4.1, 255.255.255.0)`), interface readiness polling loop, and guaranteed `192.168.4.1` fallback.
-  - Added fast-path bypass for placeholder SSIDs (`"Your-SSID-Here"`, `"Your_SSID"`, empty): instantly launches SoftAP without blocking 20–25s on nonexistent field networks.
+  - Added fast-path bypass for placeholder SSIDs (`"Your-SSID-Here"`, `"Your_SSID"`, empty): instantly launches SoftAP without blocking 20--25s on nonexistent field networks.
   - Added `is_wifi_softap()` query and updated Tile 4 diagnostics to clearly display `SSID: 'RTK-Rover' (Hotspot AP) [ONLINE]`.
 - **VBUS / Peripheral Flickering (`vbus_present` False Alarms):**
   - Resolved UI bug where ANT1/ANT2 fix badges flashed RED `"OFF"` and LoRa turned Gray `"LoRa: OFF"` despite being connected to the USB power pack.
@@ -633,9 +633,9 @@ Historical release notes for **RTK Rover** prior to `v0.9.0` (including `CAD v1.
   - Aligned `pkt.ant2_fix_type` strictly with secondary antenna moving-baseline solution: `GNSS_FIX_RTK_FIXED` (`SLV_FIX`) only when `heading_source == HDG_SRC_DUAL_FIX`, `GNSS_FIX_RTK_FLOAT` (`SLV_FLT`) when `heading_source == HDG_SRC_DUAL_FLT`, and `GNSS_FIX_NONE` (`NONE`) when baseline fails sanity checks or heading is in fallback (`[HOLD]`, `[WALK]`, `[GYRO]`).
   - Updated `handle_uniheadinga_sentence()` in `src/um982_driver/um982_driver.cpp` to explicitly set `slave_fix_type = GNSS_FIX_NONE` when inter-antenna baseline distance is rejected.
   - Aligned Tile 4 slave antenna diagnostic label in `src/lvgl_port/lvgl_port.c` to honor `heading_source`.
-- **Unicode Terminal Mojibake Elimination (`Â°`):**
-  - Replaced literal Unicode degree symbols (`°` / `\u00b0`) with standard 7-bit ASCII `deg` in `scripts/e220_pacer.py` and `src/e220_driver/e220_driver.cpp`.
-  - Guarantees 100% clean rendering across Windows PowerShell, SSH, systemd journalctl, PuTTY, and non-UTF-8 serial consoles without byte-expansion artifacts (e.g. `Â°`).
+- **Unicode Terminal Mojibake Elimination (UTF-8 degree artifacts):**
+  - Replaced literal Unicode degree symbols (`deg` / `\u00b0`) with standard 7-bit ASCII `deg` in `scripts/e220_pacer.py` and `src/e220_driver/e220_driver.cpp`.
+  - Guarantees 100% clean rendering across Windows PowerShell, SSH, systemd journalctl, PuTTY, and non-UTF-8 serial consoles without byte-expansion artifacts.
 - **Semantic Version Bumps:**
   - Bumped `ROVER_FIRMWARE_VERSION` in `user_config.h` to `v0.6.2`.
   - Bumped `scripts/e220_pacer.py` to `v3.3.1`.
@@ -653,7 +653,7 @@ Historical release notes for **RTK Rover** prior to `v0.9.0` (including `CAD v1.
   - Implemented dual-format auto-detecting unpacker in `_handle_telemetry_packet()` handling both legacy 39-byte and expanded 45-byte frames seamlessly during field rollouts.
   - Aligned ANT2 status labeling to `SLV_FIX`, `SLV_FLT`, `SLV_DGPS`, `SLV_SGL` (avoiding confusion with ANT1 `RTK_FIX`/`RTK_FLT` and matching Rover Row 3 header semantics).
   - Updated console heartbeat output:
-    `[ROVER TEL #042] ANT1:RTK_FIX (28M) | ANT2:SLV_FIX (26S, BL:55.4cm, P:+0.2°) | Hdg:142.6° [DUAL_FIX] | Bat:85% (4.02V) | RSSI:-84dBm | Pos:43.7319105, -70.6237371, 12.45m`
+    `[ROVER TEL #042] ANT1:RTK_FIX (28M) | ANT2:SLV_FIX (26S, BL:55.4cm, P:+0.2 deg) | Hdg:142.6 deg [DUAL_FIX] | Bat:85% (4.02V) | RSSI:-84dBm | Pos:43.7319105, -70.6237371, 12.45m`
   - Extended `/run/rtk_rover_status.json` RAM tmpfs schema with `ant2_fix_name`, `baseline_length_cm`, `baseline_pitch_deg`, and `heading_source`.
   - Added `ant2_fix`, `baseline_mm`, `pitch_deg`, `hdg_source` columns to daily rolling CSV log (`~/rover_logs/rover_YYYY-MM-DD.csv`).
 - **Semantic Version Bumps:**
@@ -730,12 +730,12 @@ Historical release notes for **RTK Rover** prior to `v0.9.0` (including `CAD v1.
   - Fixed multi-subpacket RTCM frame drops at slower LoRa air rates (e.g. GPS Type 1074 ~235B and Galileo Type 1094 ~316B dropping after 260ms at 9600 baud).
   - Implemented `e220_get_trunc_timeout_ms()` dynamically scaling the broken head truncation timeout based on current air rate: 650 ms for $\le 9.6\text{ kbps}$, 1200 ms for $\le 4.8\text{ kbps}$, and 280 ms for high rates ($\ge 19.2\text{ kbps}$).
 - **Line Stakeout Text Formatting & Glyph Elimination (`src/lvgl_port/lvgl_port.c`):**
-  - Eliminated missing UTF-8 arrow tofu boxes (`▯▯`) in Montserrat font by replacing them with clean ASCII arrows (`<<<`, `>>>`) and status tags (`[OK]`).
+  - Eliminated missing UTF-8 arrow tofu boxes in Montserrat font by replacing them with clean ASCII arrows (`<<<`, `>>>`) and status tags (`[OK]`).
   - Re-architected readouts below canvas into 4 dedicated, scaled rows preventing text clipping and screen overflow:
     - Row 1 (`t0_dist_lbl` in Montserrat 20): Primary lateral offset (`125.96 ft RIGHT` or `[OK] ON LINE (0.01 ft)`).
     - Row 2 (`t0_steer_lbl` in Montserrat 14): Lateral steer action prompt (`<<< MOVE LEFT TO LINE` or `MOVE RIGHT TO LINE >>>`).
     - Row 3 (`t0_offsets_lbl` in Montserrat 12): Station progress (`Sta: 0+78.6 ft (26.8%) | Rem: 215.1 ft`).
-    - Row 4 (`t0_extra_lbl` in Montserrat 12): Cadastral deed bearing (`Deed: N 56°00'12" W (304.0 deg)`).
+    - Row 4 (`t0_extra_lbl` in Montserrat 12): Cadastral deed bearing (`Deed: N 56 deg00'12" W (304.0 deg)`).
 - **Line Stakeout Canvas Symbology Overhaul (`src/lvgl_port/lvgl_port.c`):**
   - Added dedicated baseline line from Point A (bottom) to Point B (top) with directional traverse chevron.
   - Added on-canvas Point A (`t0_line_lbl_a`, `t0_line_pt_a`) and Point B (`t0_line_lbl_b`, `t0_target_icon`) labels and markers.
@@ -760,7 +760,7 @@ Historical release notes for **RTK Rover** prior to `v0.9.0` (including `CAD v1.
   - Restored USB CDC Serial Logging button (`t1_serial_btn`, `serial_log_toggle_btn_cb`) to Tile 1 at Row 2, Col 0 (`SERIAL: ON` / `SERIAL: OFF`), swapping places with `NMEA: ON/OFF` (now Row 2, Col 1) and replacing the redundant `ROUTE: ON/OFF` button.
   - Route recording remains conveniently managed from Tile 0's bottom-right HUD button (`t0_rec_btn`, `REC ON` / `REC OFF`).
 - **Base Station Logging, Path & Unicode Cleanups (`scripts/e220_pacer.py`, `src/e220_driver/rover_telemetry.cpp`):**
-  - Replaced unicode characters (`±` and `°`) with clean ASCII (`+/-` and ` deg`) in `e220_pacer.py` console output to avoid multi-byte UTF-8 Latin-1 rendering artifacts (`Â±`, `Â°`) in systemd journalctl.
+  - Replaced unicode characters (`+/-` and `deg`) with clean ASCII (`+/-` and `deg`) in `e220_pacer.py` console output to avoid multi-byte UTF-8 Latin-1 rendering artifacts in systemd journalctl.
   - Fixed log directory resolution under systemd so root execution defaults to `/home/pi/rover_logs` (or sudo user home) with 0777 directory and 0666 file permissions.
   - Embedded `heading_valid` (bit 6) and `heading_is_fixed` (bit 7) flags into the telemetry `sats_slave` byte, enabling Base pacer to display and log Slave antenna sat count (`Sats:21M/10S`) and heading status (`[FIX]`, `[VAL]`, `[NONE]`).
 - **Semantic Versioning Bumps (`user_config.h`, `scripts/e220_pacer.py`):**
@@ -773,7 +773,7 @@ Historical release notes for **RTK Rover** prior to `v0.9.0` (including `CAD v1.
 - **Phase 4: Geodesic Line Stakeout Engine (`src/nav_engine/nav_engine.h`, `nav_engine.cpp`):**
   - Added `NavLineStakeout_t` struct calculating along-track **Station** ($S$), perpendicular cross-track **Offset** ($O$, negative = Left, positive = Right), total line length ($L$), remaining distance, and progress percentage.
   - Implemented `nav_compute_line_stakeout(...)` calculating high-precision projections on the WGS84 ellipsoid tangent plane.
-  - Implemented `nav_format_quadrant_bearing(...)` outputting standard cadastral quadrant bearing notation (e.g. `S 62°15'12.0" E` or `N 44°54'00.0" W`) with boundary rollover handling.
+  - Implemented `nav_format_quadrant_bearing(...)` outputting standard cadastral quadrant bearing notation (e.g. `S 62 deg15'12.0" E` or `N 44 deg54'00.0" W`) with boundary rollover handling.
   - Implemented `nav_format_station(...)` formatting stationing in standard surveying syntax (e.g. `Sta 4+20.5 ft` or `Sta 1+28.2 m`).
 - **Baseline Pair & Direction Management (`src/waypoint_manager/`):**
   - Automated baseline pairing: by default Point B is active target (`Index`), and Point A is previous waypoint (`Index - 1`, with closed-loop wrap-around).
@@ -782,7 +782,7 @@ Historical release notes for **RTK Rover** prior to `v0.9.0` (including `CAD v1.
 - **Tile 0 Interactive Mode Toggle & Line Stakeout UI (`src/lvgl_port/lvgl_port.c`):**
   - Interactive Mode Selector: tapping `t0_mode_badge` toggles between `[POINT GUIDANCE]` (Cyan) and `[LINE STAKEOUT]` (Amber `#D97706`).
   - Line Stakeout Canvas: draws the surveyed deed baseline ($A \rightarrow B$) down the vertical center axis (`t0_cross_v` in Electric Cyan), Point B marker at the top, and live Rover position ($x = 152 + \text{offset}$, $y = \text{station}$).
-  - Live On-Screen Deviation Cues: Rover marker turns bright green when on-line ($\le 2\text{ cm}$), amber when off-line with directional lateral guidance prompts (e.g. `1.4 ft LEFT ◄── (Move R)` vs `2.1 ft RIGHT (Move L) ──►`).
+  - Live On-Screen Deviation Cues: Rover marker turns bright green when on-line ($\le 2\text{ cm}$), amber when off-line with directional lateral guidance prompts (e.g. `1.4 ft LEFT <-- (Move R)` vs `2.1 ft RIGHT (Move L) --->`).
   - Readouts below canvas display large Offset distance, Station progress (`Sta 4+20.5 ft (36.4%) | Rem: 733.7 ft`), and Deed Quadrant Bearing.
   - Tapping `t0_target_lbl` in Line Stakeout mode instantly triggers `waypoint_line_stakeout_swap()` for one-tap baseline flipping.
 - **Line Stakeout Proximity Audio Integration (`RTK_Rover.ino`):**

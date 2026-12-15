@@ -14,9 +14,9 @@
 
 Field test `test/_043` validated deterministic 3-rate switching (`7 / 7 = 100%` first-attempt switches across `4.8k`, `9.6k`, and `19.2k`) and lossless uplink telemetry (`740 / 740 = 100%`), while exposing structural limits of `1.0 s` TDMA sub-slots (`utc_sec % 5`). Subsequent **Stage 1 full bench characterization (`21 dBm` and `30 dBm`)** quantified true `E220-900T30S` silicon performance and proved:
 
-1. **`4.8 kbps` Silicon Speedup (`-36%` `ToA`):** Empirical `4.8k` end-to-end airtime is **`442.8 ms @ 200 B`**, **`695.4 ms @ 316 B`**, and **`847.0 ms @ 400 B`** (`<= 1.9 ms` fit error) — `35–37%` faster than the prior `0.60`-efficiency formula (`1,096–1,337 ms`). Even a max-open-sky `316 B` `1074` finishes under `730 ms` (with `30 ms` guard), enabling **`2.00 s`** (`10 s` cycle) or **`1.67–2.50 s`** (`5 s` cycle) 3-constellation refreshes under Max-Sat load.
-2. **Dead-Air Fragmentation & Early `AUX` Release:** Fixed `1.0 s` fences still strand **`300–800 ms`** whenever short frames (`1006`, `1084`) finish early, while `201..400 B` frames still release `AUX HIGH` early (`385.7–400.1 ms` @ `4.8k`, `226.9–242.6 ms` @ `9.6k`, `129.1–145.5 ms` @ `19.2k`).
-3. **`100.0%` Multi-Rate Streaming & `30 dBm` Thermal Proof:** Across Stage 1 `30 dBm` testing, `sliced_200B_stream` (`1,620/1,620`), guard sweep down to `10 ms` (`648/648`), bidirectional turnaround down to `20 ms` with **`4.7–6.0 ms` idle Mode 0 RSSI (`0` spills)**, **`120/120` switches**, and **`1,303/1,303` `30 dBm` (`1 W`) `5 min/rate` high-duty thermal soak packets** all passed at **`100.0%`** (`0` CRC errors).
+1. **`4.8 kbps` Silicon Speedup (`-36%` `ToA`):** Empirical `4.8k` end-to-end airtime is **`442.8 ms @ 200 B`**, **`695.4 ms @ 316 B`**, and **`847.0 ms @ 400 B`** (`<= 1.9 ms` fit error) -- `35--37%` faster than the prior `0.60`-efficiency formula (`1,096--1,337 ms`). Even a max-open-sky `316 B` `1074` finishes under `730 ms` (with `30 ms` guard), enabling **`2.00 s`** (`10 s` cycle) or **`1.67--2.50 s`** (`5 s` cycle) 3-constellation refreshes under Max-Sat load.
+2. **Dead-Air Fragmentation & Early `AUX` Release:** Fixed `1.0 s` fences still strand **`300--800 ms`** whenever short frames (`1006`, `1084`) finish early, while `201..400 B` frames still release `AUX HIGH` early (`385.7--400.1 ms` @ `4.8k`, `226.9--242.6 ms` @ `9.6k`, `129.1--145.5 ms` @ `19.2k`).
+3. **`100.0%` Multi-Rate Streaming & `30 dBm` Thermal Proof:** Across Stage 1 `30 dBm` testing, `sliced_200B_stream` (`1,620/1,620`), guard sweep down to `10 ms` (`648/648`), bidirectional turnaround down to `20 ms` with **`4.7--6.0 ms` idle Mode 0 RSSI (`0` spills)**, **`120/120` switches**, and **`1,303/1,303` `30 dBm` (`1 W`) `5 min/rate` high-duty thermal soak packets** all passed at **`100.0%`** (`0` CRC errors).
 
 This document defines exact silicon-calibrated RTCM3 byte budgets, evaluates **five candidate architectures**, and locks in **Architecture 2B + Stage 2 Split Verification**.
 
@@ -43,7 +43,7 @@ Using the **Stage 1 (`test/_045.._047`, `1 ms` FTDI)** silicon-calibrated E220 a
 | **Coalesced `1006 + 1230 + 1084`** | `189 B` | `1` | **`453.4 ms`** *(saves `200 ms`)* | **`299.9 ms`** *(saves `150 ms`)* | **`210.2 ms`** *(saves `118 ms`)* |
 | **`1084` Max Expected (`10 SVs x 2 sig`)** | `173 B` | `1` | `423.5 ms` *(air `393.5`)* | `280.9 ms` *(air `250.9`)* | `197.4 ms` *(air `167.4`)* |
 | **`1084` Extreme (`12 SVs x 2 sig`)** | `202 B` | `2` | `521.6 ms` *(air `491.6`)* | `336.2 ms` *(air `306.2`)* | `226.4 ms` *(air `196.4`)* |
-| **`1074`/`1094` Avg/Obs `test/_043`** | `235–253 B` | `2` | `581.0–613.4 ms` | `373.2–393.4 ms` | `249.5–262.1 ms` |
+| **`1074`/`1094` Avg/Obs `test/_043`** | `235--253 B` | `2` | `581.0--613.4 ms` | `373.2--393.4 ms` | `249.5--262.1 ms` |
 | **`1074`/`1094` Max (`12 SVs x 3 sig`)** | `275 B` | `2` | `653.0 ms` *(air `623.0`)* | `418.0 ms` *(air `388.0`)* | `277.5 ms` *(air `247.5`)* |
 | **`1074` Max Open-Sky (`14 SVs x 3 sig`)** | **`316 B`** | `2` | **`726.8 ms`** *(air `696.8`)* | `463.9 ms` *(air `433.9`)* | `306.2 ms` *(air `276.2`)* |
 | **`1074`/`1094` Extreme (`16 SVs x 3 sig`)** | `358 B` | `2` | **`802.4 ms`** *(air `772.4`)* | `511.0 ms` *(air `481.0`)* | `335.6 ms` *(air `305.6`)* |
@@ -56,9 +56,9 @@ Using the **Stage 1 (`test/_045.._047`, `1 ms` FTDI)** silicon-calibrated E220 a
 * At **Max Expected Open-Sky Load (`1074 = 316 B`, `1084 = 173 B`, `1094 = 275 B`, `1006 = 27 B`, `1230 = 18 B`)**:
   * **Incoming RTCM Rate:** `764 B/s` continuous (`~771 B/s` including `1006` + `1230`), rising to `~960+ B/s` at extreme `400/202/358 B` caps (or `~1,000 B/s` if BeiDou `1124` is added).
   * **Link Bandwidth vs. Demand (Empirical `test/_047`):**
-    * **`19.2 kbps` (`~920–990 B/s` net):** Carries all 3 constellations at **`1.0 Hz`** (`781.1 ms/s` total MSM ToA at Max-Sat), touching saturation only at Extreme `400 B` caps (`927.0 ms/s` + pauses).
-    * **`9.6 kbps` (`~610–640 B/s` net):** `1.0 Hz` full Max-Sat stream takes `1,162.8 ms/s` (`~1.25x` oversubscribed vs continuous link); asynchronous interleaving delivers **`1.24–1.35 s`** updates (`~75%` of `1 Hz`).
-    * **`4.8 kbps` (`~390–420 B/s` net):** `1.0 Hz` full Max-Sat stream takes `1,803.3 ms/s` (**`~2.0x` oversubscribed** — much healthier than earlier `3.0x` estimates!). Temporal decimation + newest-epoch mailbox shedding yields **`1.67–2.50 s` (`5 s` cycle)** to **`2.00 s` uniform (`10 s` cycle)** refreshes at Max-Sat.
+    * **`19.2 kbps` (`~920--990 B/s` net):** Carries all 3 constellations at **`1.0 Hz`** (`781.1 ms/s` total MSM ToA at Max-Sat), touching saturation only at Extreme `400 B` caps (`927.0 ms/s` + pauses).
+    * **`9.6 kbps` (`~610--640 B/s` net):** `1.0 Hz` full Max-Sat stream takes `1,162.8 ms/s` (`~1.25x` oversubscribed vs continuous link); asynchronous interleaving delivers **`1.24--1.35 s`** updates (`~75%` of `1 Hz`).
+    * **`4.8 kbps` (`~390--420 B/s` net):** `1.0 Hz` full Max-Sat stream takes `1,803.3 ms/s` (**`~2.0x` oversubscribed** -- much healthier than earlier `3.0x` estimates!). Temporal decimation + newest-epoch mailbox shedding yields **`1.67--2.50 s` (`5 s` cycle)** to **`2.00 s` uniform (`10 s` cycle)** refreshes at Max-Sat.
 
 ### 2.2 Ebyte `E220-900T30S` Silicon Realities (Verified in `test/_022.._043`)
 
@@ -151,11 +151,11 @@ Every tracked message ID (`1074`, `1084`, `1094`, optional `1124`, `1006`, `1230
 * **Per-Mailbox State Fields & Exact Accounting Counters:**
   * State: `{frame_bytes, length, seq_epoch_ms, rx_mono_ms, sent_flag, last_tx_mono_ms}`.
   * Counters:
-    * `rx_ok[type]` — valid `CRC24Q == 0` non-empty frames received from UM980.
-    * `superseded_shed[type]` — incremented every time a newer frame arrives while `sent_flag == False` (the older epoch was cleanly shed because a fresher one arrived!).
-    * `tx_ok[type]` — frames actually handed to the E220 pacer.
-    * `coalesced_tx[type]` — frames packed together in a single `<= 200 B` LoRa burst (Sub-Variant 2B).
-    * `stale_expired[type]` — optional safety TTL (e.g., if `now - rx_mono_ms > 2,500 ms`, mark expired rather than sending stale observations).
+    * `rx_ok[type]` -- valid `CRC24Q == 0` non-empty frames received from UM980.
+    * `superseded_shed[type]` -- incremented every time a newer frame arrives while `sent_flag == False` (the older epoch was cleanly shed because a fresher one arrived!).
+    * `tx_ok[type]` -- frames actually handed to the E220 pacer.
+    * `coalesced_tx[type]` -- frames packed together in a single `<= 200 B` LoRa burst (Sub-Variant 2B).
+    * `stale_expired[type]` -- optional safety TTL (e.g., if `now - rx_mono_ms > 2,500 ms`, mark expired rather than sending stale observations).
 * **Result:** **Zero FIFO TCP queue buildup is structurally possible.** Even if TCP bursts `10 s` of buffered backlog, the ingress loop updates mailboxes in microseconds and only the **1 newest valid frame (`age < 1,000 ms`)** per type exists at TX time.
 
 #### 4.2.2 Content-Independent Downlink Scheduler (`2A` Whole-Frame vs. `2B` Smart `<= 200 B` Coalescing)
@@ -167,7 +167,7 @@ Instead of waiting for UTC `1,000 ms` ticks, the TX loop runs back-to-back acros
    * Next: constellation MSM4 with largest **starvation age `(now - last_tx_mono_ms)`** (ensuring strict fairness across `1074`, `1084`, `1094`, `[1124]` regardless of frame size).
 4. **Two Sub-Variants for E220 Emission:**
    * **Variant 2A (Strict Whole-Frame Writes):** Transmit the single winning mailbox frame (`27 B`, `144 B`, `316 B`, up to `400 B`) intact as one E220 write. Zero blast-radius coupling; completely handles `> 1,000 ms` (`316-400 B`) frames anywhere inside `T_down = 4,350 ms`.
-   * **Variant 2B (Smart Micro-Frame `<= 200 B` Coalescing — *Optimal*):** If the winning frame is small (`<= 200 B`, e.g., `1006` `27 B`, `1230` `18 B`, or `1084` `144-173 B`), pack other small `sent == False` frames into **one `<= 200 B` E220 write** (`1006 + 1230 = 45 B`, or `1006 + 1230 + 1084 = 189 B <= 200 B`). Meanwhile, **keep heavy `> 200 B` MSM4s (`1074`, `1094`) as standalone writes** so a single RF packet drop never kills two heavy constellations simultaneously! (Notice Rover `rx_stage` **already** parses concatenated `0xD3` frames natively with zero firmware protocol change!)
+   * **Variant 2B (Smart Micro-Frame `<= 200 B` Coalescing -- *Optimal*):** If the winning frame is small (`<= 200 B`, e.g., `1006` `27 B`, `1230` `18 B`, or `1084` `144-173 B`), pack other small `sent == False` frames into **one `<= 200 B` E220 write** (`1006 + 1230 = 45 B`, or `1006 + 1230 + 1084 = 189 B <= 200 B`). Meanwhile, **keep heavy `> 200 B` MSM4s (`1074`, `1094`) as standalone writes** so a single RF packet drop never kills two heavy constellations simultaneously! (Notice Rover `rx_stage` **already** parses concatenated `0xD3` frames natively with zero firmware protocol change!)
 
 #### 4.2.3 Consolidated Bi-Directional Uplink, Air-Rate Switch & RSSI Window
 Eliminate all per-second `850..1000 ms` micro-gaps and relocate uplink/RSSI into **one consolidated quiet slot** at the tail of the macro-cycle (`sf_ms = 4,350..5,000 ms` inside `Second 4` at `4.8k`, or `4,550..5,000 ms` at `>= 9.6k`):
@@ -180,7 +180,7 @@ Eliminate all per-second `850..1000 ms` micro-gaps and relocate uplink/RSSI into
 * **Air-Rate Switch Handshake inside Macro-Cycle:**
   * Rover sends `CMD_REQ_RADIO_SWITCH (10 B)` at `4,400 ms`.
   * Base receives it by `4,560 ms`, holds RTCM Downlink cleanly at the start of **`Sec 0` (`0 .. 700 ms`)**, sends the **4-ACK train (`80/260/440/620 ms`)**, and both nodes synchronously reconfigure E220 Mode 3 registers at **`Sec 1.000`** (`~1 s` faster than current!).
-  * **Base->Rover Initiated Commands / Base Telemetry:** Base simply inserts a `24-32 B` `0xAA 0x55` frame into a `BaseCmd` mailbox transmitted during normal Downlink — Rover's `rx_stage` already extracts `0xAA 0x55` frames cleanly from between `0xD3` RTCM messages.
+  * **Base->Rover Initiated Commands / Base Telemetry:** Base simply inserts a `24-32 B` `0xAA 0x55` frame into a `BaseCmd` mailbox transmitted during normal Downlink -- Rover's `rx_stage` already extracts `0xAA 0x55` frames cleanly from between `0xD3` RTCM messages.
 
 #### 4.2.4 Simulated Max-Sat Performance (Stage 1 Calibrated `ToA` + `30 ms` Guard, `120 s`)
 Using empirical **Stage 1 (`test/_045.._047`) E220 ToA equations** under **Max Expected Open-Sky Load (`1074 = 316 B`, `1084 = 173 B`, `1094 = 275 B`, `1006 = 27 B`, `1230 = 18 B`)** and **Extreme `400 B` Load (`400 / 202 / 358 B`)**:
@@ -196,7 +196,7 @@ Using empirical **Stage 1 (`test/_045.._047`) E220 ToA equations** under **Max E
 *Note on `19.2k` `90%` -> `100%`:* In the `5 s` simulation, 1 epoch every `5 s` arrived right before the `280 ms` uplink pause; polling RSSI/uplink once every `10 s` or shortening the pause raises `19.2k` toward **`100%`** across all 3 constellations at Max-Sat.
 
 #### 4.2.5 Simulated Average-SV Performance (`4.8k`, `5 s` & `10 s` Macro-Cycles + Optional `2-Signal` Booster)
-In `test/_043` (`pacer_test.log`), average sky conditions yielded median sizes of **`1074 = 235 B`** (`mean 234.6 B`, `~10 SVs x 3 sig`), **`1084 = 144 B`** (`mean 140.7 B`, `~8 SVs x 2 sig`), and **`1094 = 209–224 B`** (`mean 216.1 B`, `~9 SVs x 3 sig`). Under calibrated `4.8 kbps` silicon `ToA`:
+In `test/_043` (`pacer_test.log`), average sky conditions yielded median sizes of **`1074 = 235 B`** (`mean 234.6 B`, `~10 SVs x 3 sig`), **`1084 = 144 B`** (`mean 140.7 B`, `~8 SVs x 2 sig`), and **`1094 = 209--224 B`** (`mean 216.1 B`, `~9 SVs x 3 sig`). Under calibrated `4.8 kbps` silicon `ToA`:
 
 | Configuration (`@ 4.8k`) | Payload Sizes (`1074 / 1084 / 1094`) | Subpackets per Frame | Unutilized Downlink Slack | `1074` Refresh Period | `1084` Refresh Period | `1094` Refresh Period | Total MSM/s | Max TX Queue Age |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -204,7 +204,7 @@ In `test/_043` (`pacer_test.log`), average sky conditions yielded median sizes o
 | **Arch 2B (`10 s` cycle, No Booster)** | `235 / 144 / 224 B` | `2 / 1 / 2` | **`0.8%`** | **`1.82 s` (`55%`)** | **`1.25 s` (`80%`)** | **`1.82 s` (`55%`)** | `1.90 / s` | `< 0.98 s` |
 | **Arch 2B + Arch 5 (`10 s`, 2-Sig Booster)** | **`173 / 144 / 158 B`** | **`1 / 1 / 1` (ALL <= 200B!)** | `2.3%` | **`1.33 s` (`75%`)** | **`1.25 s` (`80%`)** | **`1.33 s` (`75%`)** | **`2.30 / s`** | **`< 0.91 s`** |
 
-**Crucial Finding at Average Sky Geometry:** Enabling live `3-sig -> 2-sig` pruning strictly when downshifted to **`4.8 kbps`** shrinks **100% of all constellations (`8–11 SVs`) below `200 B`**. Every transmitted RTCM frame fits inside **a single `Regime A` LoRa packet** (`0` multi-subpacket `AUX` RAM chaining, `0` partial-frame concatenation), combining **`99.6%` downlink utilization (`0.4%` slack)**, **`1.67–2.00 s` multi-constellation updates**, and the **`~2x` higher single-packet delivery reliability (`66.5%` vs `36.6%`)** empirically measured in `test/_043`!
+**Crucial Finding at Average Sky Geometry:** Enabling live `3-sig -> 2-sig` pruning strictly when downshifted to **`4.8 kbps`** shrinks **100% of all constellations (`8--11 SVs`) below `200 B`**. Every transmitted RTCM frame fits inside **a single `Regime A` LoRa packet** (`0` multi-subpacket `AUX` RAM chaining, `0` partial-frame concatenation), combining **`99.6%` downlink utilization (`0.4%` slack)**, **`1.67--2.00 s` multi-constellation updates**, and the **`~2x` higher single-packet delivery reliability (`66.5%` vs `36.6%`)** empirically measured in `test/_043`!
 
 * **Pros:** Completely eliminates fixed-second cliff failures (`316-400 B` frames fit seamlessly at `4.8k`); drives unutilized slack down to **`0.2-4.6%`**; preserves frame isolation for heavy MSM4s; Rover `rx_stage` requires only shrinking `4.8k TRUNC_TIMEOUT` (`1,200 -> 350 ms`) and moving RSSI + Uplink to the consolidated macro-pause!
 * **Cons:** Requires refactoring `e220_pacer.py` from a linear `bytearray` FIFO loop to an async reader thread + ping-pong mailbox dictionary; still uses GPS UTC second (`% 5` or `% 10`) for macro-cycle collision avoidance (unless paired with Architecture 4).
@@ -222,7 +222,7 @@ In `test/_043` (`pacer_test.log`), average sky conditions yielded median sizes o
 
 * **Honest RF Engineering Trade-Off of `200 B` Arbitrary Byte-Slicing:**
   * **Advantage (+4% to +7% Raw Packing Efficiency):** Eliminates `22 ms` preamble + `50 ms` guard on small tail packets (`35 B` tail of `235 B` frame pays `~164 ms` standalone vs. `~95 ms` amortized inside a `200 B` shared block).
-  * **Severe Penalty — RF Fault-Domain Coupling (Blast-Radius Expansion):**
+  * **Severe Penalty -- RF Fault-Domain Coupling (Blast-Radius Expansion):**
     * In `test/_043` Phase 5 (`4.8k`), `200 B` packets dropped much more often (`1-pkt 1084: 61.2%` vs `2-pkt: 36.6%`).
     * When Frame A's tail and Frame B's head are packed inside the **same `200 B` LoRa PHY packet**, losing that **single** LoRa packet destroys **both Frame A and Frame B simultaneously**, and leaves partial garbage inside `rx_stage` until the next `0xD3` sync byte rescues the stream!
     * Furthermore, once bytes of Frame A + B enter the `400 B` E220 FIFO, you **cannot abort or supersede** Frame B if a newer Frame B' arrives mid-transfer.
@@ -236,7 +236,7 @@ In `test/_043` (`pacer_test.log`), average sky conditions yielded median sizes o
   1. Base runs the **Async Ping-Pong Mailbox Scheduler** for a target downlink quantum (e.g., `~4.0 s` or one complete `1074 + 1084 + 1094` round-robin cycle).
   2. Base stops TX, waits `guard`, and emits an **`11 B` `DL_END_POLL` Token (`0xAA 0x55 0x83`)** carrying `{cycle_id, reply_window_ms, expected_rate, optional_switch_ack}`.
   3. Rover remains strictly silent during Downlink, and transmits its **`48 B` Telemetry** (or **`10 B` Switch Req**) **only** `5 ms` after receiving `DL_END_POLL`, followed by its Mode 0 RSSI query inside the remaining `reply_window_ms`.
-  4. **Early-Exit Recovery:** The instant Base finishes parsing the Rover's `48 B` uplink (`CRC16 == 0`), Base can either wait briefly for Rover's RSSI query (or schedule RSSI only every 2nd poll) and resume Downlink early — cutting dead air if no Switch Req is pending!
+  4. **Early-Exit Recovery:** The instant Base finishes parsing the Rover's `48 B` uplink (`CRC16 == 0`), Base can either wait briefly for Rover's RSSI query (or schedule RSSI only every 2nd poll) and resume Downlink early -- cutting dead air if no Switch Req is pending!
 * **Pros:**
   * Works even if Rover loses UM982 GNSS lock (`GGA`/`RMC` drop under dense wet canopy where `gps_time_sync.time_synced` currently suppresses all Rover telemetry) OR if Base Pi NTP drifts!
   * Base **controls cadence adaptively** (e.g., polls less often when Rover is stationary or channel congested, or polls immediately after an ACK).
@@ -252,11 +252,11 @@ In `test/_043` (`pacer_test.log`), average sky conditions yielded median sizes o
 * **Concept (Orthogonal Layer-7 Enhancement):** Instead of accepting `254-358 B` (`2`-subpacket) MSM4 frames at `4.8 kbps`, run a live **RTCM3 MSM4 Signal-Pruner** on the Pi Base (`e220_pacer.py`) **exclusively when `air_rate <= 4.8 kbps`** (preserving full 3-frequency MSM4 whenever running at `9.6k` or `19.2k`!):
   * Unpack incoming `1074`/`1094` (`DF395` Signal Mask: e.g., `L1 + L2 + L5` = `3` signals -> drop 3rd band `L5`/`E5a`, keep dual-frequency `L1 + L2` / `E1 + E5b` = `2` signals, recalculate `CRC24Q`).
 * **Quantitative Impact at `4.8 kbps`:**
-  * `11 SVs`: shrinks **`254 B` (`2` subpackets, `918 ms`) -> `187 B` (`1` subpacket, `654 ms`)** — drops below the `200 B` E220 single-packet cliff!
+  * `11 SVs`: shrinks **`254 B` (`2` subpackets, `918 ms`) -> `187 B` (`1` subpacket, `654 ms`)** -- drops below the `200 B` E220 single-packet cliff!
   * `14 SVs (Max-Sat GPS)`: shrinks **`316 B` (`1,096 ms`) -> `231 B` (`852 ms`)**.
   * Combined with **Architecture 2B** (`5 s` cycle): boosts `4.8k` Max-Sat refresh rate from **`3.33 s` -> `2.86 s`** (or **`2.50 s`** on `10 s` cycle), AND shifts typical `<= 11 SV` frames into the `1-subpacket` regime that achieved **`~2x` higher delivery reliability (`61-75%` vs `36%`)** in `test/_043`!
 * **Pros & Cons:**
-  * **Pro:** Only software change on Pi Base (`0` Rover firmware changes — UM982 accepts dual-frequency RTCM3 MSM4 natively with centimeter `RTK_FIX` performance).
+  * **Pro:** Only software change on Pi Base (`0` Rover firmware changes -- UM982 accepts dual-frequency RTCM3 MSM4 natively with centimeter `RTK_FIX` performance).
   * **Con:** Non-trivial bit-level RTCM3 MSM4 parser/re-encoder (`DF394`/`DF395`/`CellMask` slicing + CRC24Q regen) that must be exhaustively unit-tested against live RTKBase streams to avoid subtle phase/lock-time corruption.
 * **Verdict:** **High-value Phase 2 upgrade** to layer on top of Architecture 2B if canopy field trials at `4.8 kbps` demand sub-`3 s` 3-constellation updates under `> 12 SVs/constellation`.
 
@@ -289,12 +289,12 @@ We recommend adopting **Architecture 2B (Latest-Value Ping-Pong Mailboxes + Cont
    * Compute **exact differential queue freshness** on every TX (`age_ms = now_ms - mailbox.rx_mono_ms`) and auto-expire any stale frame older than `2,500 ms`.
 2. **Content-Independent Downlink Engine (`T = 0 .. T_dl_end` in 5 s Macro-Cycle):**
    * Remove `_get_sec1_to_4_downlink_cutoff_ms()` and all `1,000 ms` second-crossing stops during `T_down`.
-   * Set `T_dl_end` cleanly once per macro-cycle: **`4,350 ms` at `4.8 kbps`** (`4,350..5,000 ms` = `650 ms` consolidated Uplink/RSSI/Guard), **`4,550 ms` at `9.6 kbps`** (`450 ms` quiet), and **`4,650 ms` at `19.2 kbps`** (`350 ms` quiet) — *or make `cycle_s` configurable `5 s / 10 s` via CLI if slower `10 s` telemetry is acceptable for extra `4.8k` capacity.*
+   * Set `T_dl_end` cleanly once per macro-cycle: **`4,350 ms` at `4.8 kbps`** (`4,350..5,000 ms` = `650 ms` consolidated Uplink/RSSI/Guard), **`4,550 ms` at `9.6 kbps`** (`450 ms` quiet), and **`4,650 ms` at `19.2 kbps`** (`350 ms` quiet) -- *or make `cycle_s` configurable `5 s / 10 s` via CLI if slower `10 s` telemetry is acceptable for extra `4.8k` capacity.*
    * On every TX iteration while `in_cycle_ms < T_dl_end`:
      * Poll `poll_uplink()` and `_drive_pending_rate_switch()`.
      * Pick highest-priority `sent == False` mailbox whose calibrated `ToA_total(len) <= (T_dl_end - in_cycle_ms)`:
        * **Priority Order:** (a) Pending `BaseCmd` (`0xAA 0x55`) -> (b) Static metadata `1006` / `1230` (when unsent & overdue) -> (c) Constellation MSM4 with greatest **staleness score `(now - last_tx_ms)`** (tie-broken `1074 > 1094 > 1084 > 1124`).
-     * **Smart `<= 200 B` Coalescing (`Arch 2B`):** When the picked item is `<= 200 B` (e.g., `1006`, `1230`, or `1084`), greedily pack any other small `<= 200 B` `sent == False` item so total packed write is `<= 200 B` and fits `remaining_dl_ms` — sending all packed frames as **1 physical LoRa packet** without touching heavy `> 200 B` MSM4s.
+     * **Smart `<= 200 B` Coalescing (`Arch 2B`):** When the picked item is `<= 200 B` (e.g., `1006`, `1230`, or `1084`), greedily pack any other small `<= 200 B` `sent == False` item so total packed write is `<= 200 B` and fits `remaining_dl_ms` -- sending all packed frames as **1 physical LoRa packet** without touching heavy `> 200 B` MSM4s.
      * Emit via E220 two-regime `send_packet()`, mark `sent = True`, update `last_tx_ms`, and record per-type TX + coalesced counters.
 3. **Structured Heartbeat Counters:**
    ```text
@@ -304,11 +304,11 @@ We recommend adopting **Architecture 2B (Latest-Value Ping-Pong Mailboxes + Cont
 
 ### 6.2 Rover Firmware Adjustments (`src/e220_driver/e220_driver.cpp`)
 
-1. **Rate-Matched Truncation Timeout at `4.8 kbps` (`1,200 ms -> 450–500 ms`):**
-   * Because empirical `200 B` Subpacket 1 ToA at `4.8 kbps` is `442.8 ms` (`max AUX_low = 403 ms`), Subpacket 2 completes shortly after `~450–850 ms`; lowering `e220_get_trunc_timeout_ms()` at `4.8 kbps` from `1,200 ms` to **`450–500 ms`** (`350–450 ms` at `9.6 kbps`) quarantines orphaned `200 B` heads cleanly without delaying subsequent frames (`<= 30 ms` inter-frame guard proven `100%` intact in Stage 1).
+1. **Rate-Matched Truncation Timeout at `4.8 kbps` (`1,200 ms -> 450--500 ms`):**
+   * Because empirical `200 B` Subpacket 1 ToA at `4.8 kbps` is `442.8 ms` (`max AUX_low = 403 ms`), Subpacket 2 completes shortly after `~450--850 ms`; lowering `e220_get_trunc_timeout_ms()` at `4.8 kbps` from `1,200 ms` to **`450--500 ms`** (`350--450 ms` at `9.6 kbps`) quarantines orphaned `200 B` heads cleanly without delaying subsequent frames (`<= 30 ms` inter-frame guard proven `100%` intact in Stage 1).
 2. **Consolidated Uplink + RSSI Schedule (`sf_sec == 4` or `9` / End of Macro-Cycle) + Mode 0 Exit Probe:**
-   * **Stop polling Mode 0 `C0 C1 C2 C3 00 02` inside Seconds `1..4` downlink (`855..895 ms`)** — eliminating `100%` of `5 B` RSSI spillover bursts (`111` in `test/_043` Phase 5) and unlocking the continuous `4.45–4.72 s` (`5 s`) / `9.45 s` (`10 s`) downlink window.
-   * Schedule Rover **Uplink (`48 B` Telemetry `~160 ms` @ `4.8k` or `10 B` Switch Req)** after `T_dl_end + 30–50 ms` guard (well past the `.175 s` NMEA arrival), wait `s_tx_air_busy_until_ms`, then execute **1x Mode 0 RSSI query** (`4.7–6.0 ms` when idle, bounded defensively at `>= 40–95 ms` on ESP32) before `Second 0.000` resumes Downlink.
+   * **Stop polling Mode 0 `C0 C1 C2 C3 00 02` inside Seconds `1..4` downlink (`855..895 ms`)** -- eliminating `100%` of `5 B` RSSI spillover bursts (`111` in `test/_043` Phase 5) and unlocking the continuous `4.45--4.72 s` (`5 s`) / `9.45 s` (`10 s`) downlink window.
+   * Schedule Rover **Uplink (`48 B` Telemetry `~160 ms` @ `4.8k` or `10 B` Switch Req)** after `T_dl_end + 30--50 ms` guard (well past the `.175 s` NMEA arrival), wait `s_tx_air_busy_until_ms`, then execute **1x Mode 0 RSSI query** (`4.7--6.0 ms` when idle, bounded defensively at `>= 40--95 ms` on ESP32) before `Second 0.000` resumes Downlink.
    * **Post-Mode-3 Liveness Probe:** After any Mode 3 air-rate switch (`Second 2 -> Mode 0`), run a single fast `C0 C1 C2 C3 00 02` liveness probe and cleanly re-toggle `(1,1)->(0,0)` if silent, preventing the rare Mode-0 exit UART desync caught in `test/_047` `21 dBm`.
    * **Synchronous Switch Execution:** `Switch Req` in consolidated tail -> `4-ACK Train` in `Second 0` (`80/260/440/620 ms`) -> synchronous Mode 3 `C0 00 06` register write at `Second 1.000` (maintaining all existing 60s dynamic fallback watchdog invariants).
 
@@ -318,9 +318,9 @@ Earlier buffer/chunking failures ("corrupted buffers and E220 stuck in a funky s
 
 | Historical Trap That Wedged E220 | What Happened Inside Silicon | How Architecture 2B (+5) Structurally Prevents It |
 | :--- | :--- | :--- |
-| **1. Treating `AUX == HIGH` as "Ready for Next Chunk"** | For `<= 200 B`, `AUX` stays `HIGH` during the entire RF TX; for `201..400 B` at `<= 9.6k`, `AUX` rises `100–147 ms` *before* Subpacket 1 finishes airing. External chunkers slammed the next `200 B` chunk in while RF TX was active, overflowing the `400 B` RAM FIFO or stalling the internal MCU with `AUX` locked `LOW`. | **Strict 1-Unit-in-Flight Pacing + Calibrated `ToA` Floor:** Host sleeps for 100% of `max(ToA(tail), ToA(200)+ToA(tail)-elapsed) + guard` and confirms `AUX == HIGH` before touching UART. E220 internal FIFO is guaranteed at **`0 B` used** on every TX start. |
+| **1. Treating `AUX == HIGH` as "Ready for Next Chunk"** | For `<= 200 B`, `AUX` stays `HIGH` during the entire RF TX; for `201..400 B` at `<= 9.6k`, `AUX` rises `100--147 ms` *before* Subpacket 1 finishes airing. External chunkers slammed the next `200 B` chunk in while RF TX was active, overflowing the `400 B` RAM FIFO or stalling the internal MCU with `AUX` locked `LOW`. | **Strict 1-Unit-in-Flight Pacing + Calibrated `ToA` Floor:** Host sleeps for 100% of `max(ToA(tail), ToA(200)+ToA(tail)-elapsed) + guard` and confirms `AUX == HIGH` before touching UART. E220 internal FIFO is guaranteed at **`0 B` used** on every TX start. |
 | **2. External Pre-Splitting of `201..400 B` Frames** | Externally chopping `240 B` into `serial.write(200B)` + `serial.write(40B)` separated by software jitter/sleeps broke the E220's internal zero-dead-air chaining and caused `Subpacket 2` to collide with the next RTCM preamble or trigger false `TRUNC` timeouts. | **No Arbitrary External Splitting:** Frames `<= 200 B` (including coalesced small frames and `4.8k` 2-sig thinned frames) go as 1 atomic `Regime A` write; `201..400 B` MSM4s go as **1 atomic contiguous write** inside `Regime B` so hardware handles chaining natively. (Only `> 400 B` emergency outliers slice.) |
-| **3. Asynchronous Stream/Uplink & Mode 0 RSSI Collisions** | Feeding `48 B` Rover telemetry or `C0 C1 C2 C3` Mode 0 RSSI queries while E220 was mid-RX or mid-TX jammed the Ebyte MCU between RF/SPI/UART AT-parser states (`100–130 ms` `AUX` hold, `5 B` garbage bursts, `0x80` sentinels, `FF FF FF` locks). | **Consolidated Quiet Window & `s_tx_air_busy_until_ms`:** All downlink stops at `T_dl_end` + `50 ms` guard; Rover transmits uplink once, waits for full uplink `ToA` expiry, then issues 1x Mode 0 RSSI query inside guaranteed dead air before TX resumes. |
+| **3. Asynchronous Stream/Uplink & Mode 0 RSSI Collisions** | Feeding `48 B` Rover telemetry or `C0 C1 C2 C3` Mode 0 RSSI queries while E220 was mid-RX or mid-TX jammed the Ebyte MCU between RF/SPI/UART AT-parser states (`100--130 ms` `AUX` hold, `5 B` garbage bursts, `0x80` sentinels, `FF FF FF` locks). | **Consolidated Quiet Window & `s_tx_air_busy_until_ms`:** All downlink stops at `T_dl_end` + `50 ms` guard; Rover transmits uplink once, waits for full uplink `ToA` expiry, then issues 1x Mode 0 RSSI query inside guaranteed dead air before TX resumes. |
 | **4. FIFO `bytearray` Backlog Overruns & Late Mode 3 Baud Glitches** | Momentary TCP stalls dumped seconds of RTCM bytes ahead of slow LoRa pacing; switching host UART to `9600` before `M0/M1 = 1` injected a break glitch locking Mode 3 (`got 3 bytes FF FF FF`). | **Ping-Pong Mailboxes:** Zero queued byte backlog can exist (`rx` overwrites `unsent` slot in place). Mode 3 switches always hold air idle, assert `M0=1, M1=1` *before* `9600` baud switch, and run `0xC1` sync read. |
 
 ---
@@ -331,8 +331,8 @@ Whereas [`scripts/test_e220_link.py`](../../scripts/test_e220_link.py) (`v1.1.0`
 
 ### 7.1 Bench Fixture, Service Management & FTDI Electrical Checklist
 * **Mandatory `e220-pacer.service` Pre-Flight Lockout:** On startup, the bench suite must query `systemctl is-active e220-pacer`. Because `e220_pacer.py` holds `/dev/ttyAMA0` with `TIOCEXCL` and actively drives BCM pins `18/17/27/22`, the runner must either refuse to run while active or (with `--stop-service`) cleanly execute `sudo systemctl stop e220-pacer` before opening `/dev/ttyAMA0` and automatically restart it inside a `finally:` block on exit/Ctrl-C.
-* **Recommended Fixture — Dual-Radio on Pi (`/dev/ttyAMA0` GPIO + `/dev/ttyUSB0` FTDI):**
-  * **Yes — disconnecting the Rover's E220 (or using a 3rd spare E220) and plugging it into the Raspberry Pi via USB-FTDI (`/dev/ttyUSB0`) is ideal for Tests 1–6:** Both transmitters/receivers run inside **one Python process under a single zero-skew `time.monotonic()` clock**, giving direct raw UART + `M0/M1/AUX` control on both radios with **zero ESP32 flashing** and **zero `rx_stage` filtering side-effects** while characterizing pure silicon limits.
+* **Recommended Fixture -- Dual-Radio on Pi (`/dev/ttyAMA0` GPIO + `/dev/ttyUSB0` FTDI):**
+  * **Yes -- disconnecting the Rover's E220 (or using a 3rd spare E220) and plugging it into the Raspberry Pi via USB-FTDI (`/dev/ttyUSB0`) is ideal for Tests 1--6:** Both transmitters/receivers run inside **one Python process under a single zero-skew `time.monotonic()` clock**, giving direct raw UART + `M0/M1/AUX` control on both radios with **zero ESP32 flashing** and **zero `rx_stage` filtering side-effects** while characterizing pure silicon limits.
   * *(Alternative without unwiring Rover: once silicon characterization passes, Stage 2 integration tests leave the Rover E220 attached to the ESP32 and replay synthetic high-SV streams through the real Rover `e220_driver.cpp` over RF.)*
   * **Critical FTDI Bench Caveats (Matches [`setup_e220.py`](../../scripts/setup_e220.py)):**
     1. **Power Rail (`>= 100-470 uF` Bulk Cap):** Never power a `1 W` `E220-900T30S/D` (`200-300 mA` @ `21 dBm`, `650-850 mA` peaks @ `30 dBm`) from a USB-FTDI adapter's onboard `3.3 V` regulator (`~50 mA` limit -> instant brownout/wedged state). Supply `VCC` from clean **`+5.0 V` VBUS** with local bulk decoupling while keeping `TX/RX/DTR(M0)/RTS(M1)/CTS(AUX)` at `3.3 V` logic.
@@ -341,25 +341,25 @@ Whereas [`scripts/test_e220_link.py`](../../scripts/test_e220_link.py) (`v1.1.0`
 
 ### 7.2 Six Bench Experiments (`4.8k`, `9.6k`, `19.2k`)
 
-1. **Test 1 — Empirical `ToA` & `AUX` Waveform Sweeper (`18 B -> 456 B`):**
+1. **Test 1 -- Empirical `ToA` & `AUX` Waveform Sweeper (`18 B -> 456 B`):**
    * Transmit CRC-tagged synthetic frames across key sizes (`18, 27, 45, 144, 173, 189, 200, 201, 253, 300, 316, 358, 400, 456 B`) at all three air rates.
    * **Verify:** Exact `AUX` fall latency, `AUX` low duration (specifically testing untested `300..400 B` chaining at `4.8 kbps`!), and Base-write-to-Rover-RX completion wall-clock time to confirm no hidden non-linearity in `400 B` chaining.
-2. **Test 2 — Minimum Inter-Frame Guard & Pacing Method Comparison:**
+2. **Test 2 -- Minimum Inter-Frame Guard & Pacing Method Comparison:**
    * Compare three pacing methods on back-to-back frame pairs (`200B -> 18B`, `253B -> 189B`, `400B -> 27B`), sweeping post-TX `Guard` from `60 ms` down to `10 ms`:
      * *(a)* `AUX`-only pacing (baseline reproduction of why it fails)
      * *(b)* Calibrated `ToA` floor + `AUX` (`Regime A/B` individual writes)
      * *(c)* Smart `<= 200 B` coalescing (`189 B` single burst) vs. arbitrary `200 B` stream slicing.
    * **Verify:** Exact zero-drop guard threshold and `0` `AUX` watchdog triggers across `1,000` consecutive pairs per rate.
-3. **Test 3 — Canopy Fringe PER: Whole-Frame (`<= 200 B` / `2-pkt`) vs. Arbitrary Stream Slicing:**
+3. **Test 3 -- Canopy Fringe PER: Whole-Frame (`<= 200 B` / `2-pkt`) vs. Arbitrary Stream Slicing:**
    * Run `1,000`-frame burst tests at reduced power / physical attenuation (`-85..-105 dBm` RX) comparing `1-pkt` (`173 B`), `2-pkt` (`253 B` / `316 B`), coalesced `<= 200 B` headers (`189 B`), and `200 B` sliced byte-streams.
    * **Verify:** Empirically confirms the collateral loss blast radius and whether `2-sig` `<= 200 B` frames consistently beat `2-pkt` frames under low SNR.
-4. **Test 4 — Consolidated Uplink + Mode 0 RSSI Collision Margin Sweep:**
+4. **Test 4 -- Consolidated Uplink + Mode 0 RSSI Collision Margin Sweep:**
    * Alternate `48 B` Rover TX + `C0 C1 C2 C3 00 02` RSSI query between downlink bursts while sweeping turnaround margins (`20..250 ms` @ `4.8k/9.6k/19.2k`).
    * **Verify:** **`0`** `5 B` spillover bursts, **`0`** `0x80` (`-128 dBm`) glitches, **`0`** carrier-contaminated noise samples, and `100%` uplink delivery.
-5. **Test 5 — Automated 50-Cycle Mode 3 Air-Rate Switch Endurance Test:**
+5. **Test 5 -- Automated 50-Cycle Mode 3 Air-Rate Switch Endurance Test:**
    * Loop `19.2k -> 9.6k -> 4.8k -> 19.2k` (`50` full switch handshakes under synthetic traffic + RSSI polling).
    * **Verify:** `0` `FF FF FF` format errors and `100%` ACK/switch repeatability across all transitions.
-6. **Test 6 — Thermal Drift Extended Soak (`15 min @ 85% Duty`, `21 dBm` & `30 dBm`):**
+6. **Test 6 -- Thermal Drift Extended Soak (`15 min @ 85% Duty`, `21 dBm` & `30 dBm`):**
    * Hold `85-95%` continuous duty cycle for `15 min` at `4.8k` and `9.6k` while logging `RSSI`, `Noise`, and per-subpacket PER over time.
    * **Verify:** Determines whether passive `32 MHz` XTAL self-heating under high `4.8k` duty induces late-run packet errors (`Phase 6` hypothesis) and establishes a safe thermal duty cap if needed.
 

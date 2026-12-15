@@ -23,15 +23,15 @@ Antigravity's `read_file` returns up to **`800 lines` / `46,080 bytes`** per cal
 
 | Asset | Current Size | Lines | `read_file` Chunks (800L / 46KB) | Primary Bottleneck |
 | :--- | :---: | :---: | :---: | :--- |
-| `src/lvgl_port/lvgl_port.c` | `192,855 B` | `3,820` | `~5x` | Monolithic UI file combining QSPI driver setup, header/nav bars, and all 5 LVGL tiles (`Tile 0`–`Tile 4`). |
-| `CHANGELOG.md` | `135,983 B` | `952` | `~3x` | Historical entries (`v0.1.0`–`v0.6.x`) consume ~34k tokens when scanning recent history. |
+| `src/lvgl_port/lvgl_port.c` | `192,855 B` | `3,820` | `~5x` | Monolithic UI file combining QSPI driver setup, header/nav bars, and all 5 LVGL tiles (`Tile 0`--`Tile 4`). |
+| `CHANGELOG.md` | `135,983 B` | `952` | `~3x` | Historical entries (`v0.1.0`--`v0.6.x`) consume ~34k tokens when scanning recent history. |
 | `scripts/e220_pacer.py` | `77,834 B` | `1,571` | `~2x` | Base station TCP/RTCM3 ingest, E220 hardware pacing, interleaver, telemetry unpacking, and logger in one module. |
 | `src/e220_driver/e220_driver.cpp` | `60,480 B` | `1,275` | `~2x` | Mode 3 EEPROM config/readback mixed with Mode 0 superframe TDMA, RTCM CRC24Q gatekeeper, and RSSI polling. |
 | `scripts/cogo_solver.py` | `57,452 B` | `1,165` | `~2x` | Monolithic traverse solver, geodesic math, and multi-format exporters (CSV/KML/GeoJSON/DXF). |
 | `src/um982_driver/um982_driver.cpp` | `44,182 B` | `964` | `> 1x` | Approaching `800-line` threshold (`COM1` RTCM TX, NMEA/`UNIHEADINGA`/`BASEINFOA` demux, receiver state audit). |
 | `src/waypoint_manager/waypoint_manager.cpp` | `39,796 B` | `913` | `> 1x` | Chunked CSV loader, stem cache, survey logging, and file management in one unit. |
-| `build/esp32.esp32.esp32s3/sketch/` | `> 650 KB` | — | Duplicate matches | In-tree Arduino CLI build directory mirrors source and docs (`192 KB` `lvgl_port.c`, `124 KB` `CHANGELOG.md`, etc.), doubling `Select-String` / grep hits. |
-| `docs/` root & `scripts/` | 25+ files in `docs/`, 21 files in `scripts/` | — | Discovery overhead | Loose hardware pinout CSV/XLSX/PNG files alongside core manuals in `docs/`, and no `scripts/README.md` index. |
+| `build/esp32.esp32.esp32s3/sketch/` | `> 650 KB` | -- | Duplicate matches | In-tree Arduino CLI build directory mirrors source and docs (`192 KB` `lvgl_port.c`, `124 KB` `CHANGELOG.md`, etc.), doubling `Select-String` / grep hits. |
+| `docs/` root & `scripts/` | 25+ files in `docs/`, 21 files in `scripts/` | -- | Discovery overhead | Loose hardware pinout CSV/XLSX/PNG files alongside core manuals in `docs/`, and no `scripts/README.md` index. |
 
 ---
 
@@ -39,7 +39,7 @@ Antigravity's `read_file` returns up to **`800 lines` / `46,080 bytes`** per cal
 
 Splitting oversized C/C++ and Python modules around clean single-responsibility boundaries enables **1-call file reads** for `Hydrogen` and keeps `Argon` planning scopes tight with zero risk of editing unrelated screens or drivers.
 
-### Phase 1A — Split `src/lvgl_port/lvgl_port.c` (`3,820 lines` $\rightarrow$ 7 Units)
+### Phase 1A -- Split `src/lvgl_port/lvgl_port.c` (`3,820 lines` $\rightarrow$ 7 Units)
 Create an internal module header (`src/lvgl_port/lvgl_ui_internal.h`) declaring shared styles, widget handles, `rover_lvgl_lock()` / `rover_lvgl_unlock()`, and PSRAM allocation helpers, and split `lvgl_port.c` into:
 
 1. `lvgl_port_core.c` (`~450 lines`): QSPI `AXS15231B` + touch driver setup, DMA buffers, `heap_caps_malloc_extmem_enable(64)` wrapper around UI construction, `lvgl_port_task`.
@@ -50,13 +50,13 @@ Create an internal module header (`src/lvgl_port/lvgl_ui_internal.h`) declaring 
 6. `ui_tile3_compass_level.c` (`~420 lines`): Dual-Antenna Compass, 2D Pole Bubble Level, and `TARE` controls.
 7. `ui_tile4_diagnostics.c` (`~500 lines`): Hardware Diagnostics, Dual-Power UPS Card, Pinned LoRa RF Card, and UM982 Receiver State/LOGLIST card.
 
-### Phase 1B — Split `src/e220_driver/e220_driver.cpp` (`1,275 lines` $\rightarrow$ 2 Units)
+### Phase 1B -- Split `src/e220_driver/e220_driver.cpp` (`1,275 lines` $\rightarrow$ 2 Units)
 Create `src/e220_driver/e220_driver_internal.h` and separate hardware Mode 3 configuration from real-time Mode 0 operation:
 
 1. `e220_config_mode3.cpp` (`~450 lines`): Pin init, `REG0`/`REG1`/`REG3` builders, Mode 0$\leftrightarrow$Mode 3 transitions, 3-attempt sync-scanned EEPROM writes, and `REG0` resync readback.
 2. `e220_tdma_rtcm.cpp` (`~825 lines`): `rx_stage` `CRC24Q` gatekeeper, superframe TDMA slot scheduling, uplink TX pacing (`s_tx_air_busy_until_ms`), Mode 0 RSSI polling, and 60s dynamic fallback watchdog.
 
-### Phase 1C — Optional Python Module Splits (`scripts/e220_pacer.py` & `scripts/cogo_solver.py`)
+### Phase 1C -- Optional Python Module Splits (`scripts/e220_pacer.py` & `scripts/cogo_solver.py`)
 * Extract pure protocol packing/unpacking (`FMT_TELEMETRY`, `FMT_RATE_REQ`, `FMT_RATE_ACK`, CRC16) from `scripts/e220_pacer.py` (`1,571 lines`) into `scripts/rover_protocol.py` so `scripts/test_rover_telemetry.py` and log analyzers import a single `< 250-line` protocol module directly.
 * Keep `scripts/e220_pacer.py` deployment single-file friendly on the Raspberry Pi if preferred (`update_e220_pacer.sh`), or package via `scripts/update_e220_pacer.sh` syncing both files.
 
@@ -91,7 +91,7 @@ Currently `c:\...\Arduino\RTK_Rover\build\esp32.esp32.esp32s3\sketch\` contains 
 `CHANGELOG.md` has reached **`135,983 B` (`952 lines`)**. Reading or searching it consumes substantial context on routine patch releases.
 
 * **Action:** Archive legacy entries (`v0.1.0` through `v0.6.2`) into `docs/archive/CHANGELOG_v0.1_to_v0.6.md` and keep `v0.7.0+` (and future releases) in root `CHANGELOG.md` with a header link to the archive file.
-* **Impact:** Shrinks `CHANGELOG.md` from `~136 KB` to `~25–30 KB` (`< 1` `read_file` chunk), cutting changelog read/grep overhead by `~75–80%`.
+* **Impact:** Shrinks `CHANGELOG.md` from `~136 KB` to `~25--30 KB` (`< 1` `read_file` chunk), cutting changelog read/grep overhead by `~75--80%`.
 
 ---
 
@@ -115,7 +115,7 @@ Currently `docs/` root mixes Markdown manuals with 9 hardware spreadsheets/image
 * **Use `/compact` Mid-Milestone:** When a single debugging + test analysis session grows long (e.g., analyzing `test/_038` logs + editing firmware + compiling), use `/compact` after committing a patch to drop raw log transcripts while keeping active architecture decisions.
 * **Leverage Orchestrator Split (`Argon` + `Hydrogen`):**
   * Use **`/plan`** when modifying 3+ files, splitting modules (Phase 1), or changing FreeRTOS task/mutex boundaries so `Argon` locks down exact file lists and `Re-plan if:` gates before `Hydrogen` edits code.
-  * For small follow-ups (compile, commit, single-line tweak), `Argon` hands off via `exit_plan_mode` in 1–2 sentences without re-reading untouched code.
+  * For small follow-ups (compile, commit, single-line tweak), `Argon` hands off via `exit_plan_mode` in 1--2 sentences without re-reading untouched code.
 
 ---
 

@@ -47,8 +47,8 @@ import e220_pacer  # noqa: E402
 
 __filename__ = os.path.basename(__file__)
 __app_name__ = "stage2_bench_verify"
-__version__ = "1.0.3"
-__date__ = "2026-11-16"
+__version__ = "v1.0.4"
+__date__ = "2026-12-15"
 
 # Deterministic RTCM3 synthetic epoch profiles: (msg_type, total_wire_bytes)
 STRESS_PROFILES: dict[str, tuple[tuple[int, int], ...]] = {

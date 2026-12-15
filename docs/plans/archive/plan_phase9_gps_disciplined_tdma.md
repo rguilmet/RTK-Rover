@@ -56,7 +56,7 @@ An independent architectural review ([`project_review_sonnet.md`](project_review
 Reserving an uplink slot every $1.0\text{ second}$ severely impairs multi-constellation RTK:
 * Rover telemetry is only transmitted **once every 5 seconds** (`5000 ms` cadence).
 * Allocating a $250\text{ ms}$ uplink window every second wastes **$80\%$ of all uplink windows** (transmitting nothing in 4 out of 5 seconds).
-* Downlink is pinched from $1,000\text{ ms}$ to $650\text{–}750\text{ ms}$ *every second*. At $9.6\text{ kbps}$, GPS + Galileo requires $869\text{ ms}$, forcing constellations to be dropped continuously. At $4.8\text{ kbps}$, RTK is starved.
+* Downlink is pinched from $1,000\text{ ms}$ to $650\text{--}750\text{ ms}$ *every second*. At $9.6\text{ kbps}$, GPS + Galileo requires $869\text{ ms}$, forcing constellations to be dropped continuously. At $4.8\text{ kbps}$, RTK is starved.
 
 ### 2.2 The 5-Second GPS Superframe Solution
 Aligning to the global GNSS clock (`UTC second % 5`):
@@ -119,16 +119,16 @@ $$\text{ToA} \approx 0.016 + \frac{(N_{\text{bytes}} + 16) \times 8}{R_{\text{ai
 Total multi-constellation airtime is $\sim 675\text{ ms}$.
 * **Second 0 ($750\text{ ms}$ limit):** Send RTCM 1074 ($227\text{ ms}$) + RTCM 1084 ($152\text{ ms}$) + RTCM 1094 ($296\text{ ms}$) = $675\text{ ms}$ ($<750\text{ ms}$). Base halts at $675\text{ ms}$.
 * **Seconds 1, 2, 3, 4 ($1000\text{ ms}$ limit):** Send all active constellations (GPS + GLO + GAL + 1006 every 5s) with $>250\text{ ms}$ channel margin.
-* **Second 0 Uplink ($790\text{–}950\text{ ms}$):** Rover telemetry ($53.4\text{ ms}$) transmits at $790\text{ ms}$, clears air by $843.4\text{ ms}$.
+* **Second 0 Uplink ($790\text{--}950\text{ ms}$):** Rover telemetry ($53.4\text{ ms}$) transmits at $790\text{ ms}$, clears air by $843.4\text{ ms}$.
 
-#### Plan B: 9.6 kbps (Standard Balanced Field Setting — Default)
+#### Plan B: 9.6 kbps (Standard Balanced Field Setting -- Default)
 GPS + GAL requires $869\text{ ms}$; GPS + GLO requires $640\text{ ms}$.
 * **Second 0 ($750\text{ ms}$ limit):** Send RTCM 1074 (GPS, $383\text{ ms}$) + RTCM 1084 (GLO, $257\text{ ms}$) = $640\text{ ms}$ ($<750\text{ ms}$). Base halts at $640\text{ ms}$.
 * **Second 1 ($1000\text{ ms}$ limit):** Send RTCM 1074 (GPS, $383\text{ ms}$) + RTCM 1094 (GAL, $486\text{ ms}$) = $869\text{ ms}$ ($<1000\text{ ms}$).
 * **Second 2 ($1000\text{ ms}$ limit):** Send RTCM 1074 (GPS, $383\text{ ms}$) + RTCM 1084 (GLO, $257\text{ ms}$) + RTCM 1006 (Base ARP, $104\text{ ms}$) = $744\text{ ms}$.
 * **Second 3 ($1000\text{ ms}$ limit):** Send RTCM 1074 (GPS, $383\text{ ms}$) + RTCM 1094 (GAL, $486\text{ ms}$) = $869\text{ ms}$.
 * **Second 4 ($1000\text{ ms}$ limit):** Send RTCM 1074 (GPS, $383\text{ ms}$) + RTCM 1084 (GLO, $257\text{ ms}$) = $640\text{ ms}$.
-* **Second 0 Uplink ($790\text{–}950\text{ ms}$):** Rover telemetry ($90.8\text{ ms}$) transmits at $790\text{ ms}$, clears air by $880.8\text{ ms}$. Safety margin $= 69.2\text{ ms}$.
+* **Second 0 Uplink ($790\text{--}950\text{ ms}$):** Rover telemetry ($90.8\text{ ms}$) transmits at $790\text{ ms}$, clears air by $880.8\text{ ms}$. Safety margin $= 69.2\text{ ms}$.
 
 #### Plan C: 4.8 kbps (Long-Range Woods & Penetration Setting)
 GPS MSM4 alone consumes $699.2\text{ ms}$. Single constellations are rotated across the superframe:
@@ -147,7 +147,7 @@ GPS MSM4 alone consumes $699.2\text{ ms}$. Single constellations are rotated acr
 
 ## 4. Suppression of Empty 28-Byte MSM Stub Frames
 
-In RTCM 3.3, MSM frames (1071–1127) have an 11-byte header containing the satellite mask ($64\text{ bits} = 8\text{ bytes}$) and signal mask ($32\text{ bits} = 4\text{ bytes}$). When a constellation has no satellites tracked by the base, the payload length is exactly $28\text{ bytes}$ (or contains $N_{\text{sat}} = 0$).
+In RTCM 3.3, MSM frames (1071--1127) have an 11-byte header containing the satellite mask ($64\text{ bits} = 8\text{ bytes}$) and signal mask ($32\text{ bits} = 4\text{ bytes}$). When a constellation has no satellites tracked by the base, the payload length is exactly $28\text{ bytes}$ (or contains $N_{\text{sat}} = 0$).
 
 In `e220_pacer.py`:
 ```python
@@ -231,14 +231,14 @@ Clean up residual Phase 8 naming debt in `rover_api.h`, `e220_driver.cpp`, and `
 * Deprecate `um982_forward_rtcm_to_com2` in favor of `um982_forward_rtcm`.
 
 ### 7.4 AXP2101 USB-to-Battery Power Transition Fix (`src/axp2101_bsp/axp2101_bsp.c` & `RTK_Rover.ino`)
-Inspection of the custom Waveshare PMIC driver [`src/axp2101_bsp/axp2101_bsp.c`](../src/axp2101_bsp/axp2101_bsp.c) (lines 100–155), [`src/lvgl_port/lvgl_port.c`](../src/lvgl_port/lvgl_port.c) (lines 2526–2548), and [`test/_036/serial-log_2026-11-14_15-30-18-240.txt`](../test/_036/serial-log_2026-11-14_15-30-18-240.txt) identified three interacting root causes when unplugging USB power:
-1. **14-Bit VBUS ADC Open-Circuit Reading (`16.37V`):** In `axp2101_bsp_read()` (lines 110–113), `AXP2101_REG_VBUS_H/L` (`0x38`/`0x39`) is read unconditionally even when `STATUS1` bit 5 (`raw_vbus_good`) is `0`. On the AXP2101 silicon, an open-circuit 14-bit ADC channel floats near full scale (`0x3FF2` $\approx 16,370\text{ mV}$ = **`16.37V`**).
+Inspection of the custom Waveshare PMIC driver [`src/axp2101_bsp/axp2101_bsp.c`](../src/axp2101_bsp/axp2101_bsp.c) (lines 100--155), [`src/lvgl_port/lvgl_port.c`](../src/lvgl_port/lvgl_port.c) (lines 2526--2548), and [`test/_036/serial-log_2026-11-14_15-30-18-240.txt`](../test/_036/serial-log_2026-11-14_15-30-18-240.txt) identified three interacting root causes when unplugging USB power:
+1. **14-Bit VBUS ADC Open-Circuit Reading (`16.37V`):** In `axp2101_bsp_read()` (lines 110--113), `AXP2101_REG_VBUS_H/L` (`0x38`/`0x39`) is read unconditionally even when `STATUS1` bit 5 (`raw_vbus_good`) is `0`. On the AXP2101 silicon, an open-circuit 14-bit ADC channel floats near full scale (`0x3FF2` $\approx 16,370\text{ mV}$ = **`16.37V`**).
 2. **`vbus_detected` Latch on `16.37V >= 4.0f`:** Line 123 evaluates `bool vbus_detected = raw_vbus_good || (raw_vbus_v >= 4.0f);`. Because the open-circuit `16.37V` value satisfies `>= 4.0f`, `vbus_detected` and `status->vbus_good` stay latched `true` after USB is unplugged, locking the UI header on `LV_SYMBOL_USB` (`16.37V`) instead of switching to the battery icon, percentage, and `battery_voltage`.
-3. **`STATUS2` Discharging `0x02` Decoded as Charging (`+`):** Lines 104–105 evaluate `uint8_t chg_state = (st[1] >> 5) & 0x07; status->is_charging = (chg_state == 0x01 || chg_state == 0x02);`. In `AXP2101_REG_STATUS2` (`0x01`), bits `[6:5]` encode Battery Current Direction (`00b` = Standby, `01b` = Charging, **`10b` = Discharging**), while bits `[2:0]` encode charger phase (`1..3` active, `4` done, `5` not charging). Treating `0x02` (**Discharging**) as `is_charging = true` keeps the `+` symbol active while discharging on battery power.
+3. **`STATUS2` Discharging `0x02` Decoded as Charging (`+`):** Lines 104--105 evaluate `uint8_t chg_state = (st[1] >> 5) & 0x07; status->is_charging = (chg_state == 0x01 || chg_state == 0x02);`. In `AXP2101_REG_STATUS2` (`0x01`), bits `[6:5]` encode Battery Current Direction (`00b` = Standby, `01b` = Charging, **`10b` = Discharging**), while bits `[2:0]` encode charger phase (`1..3` active, `4` done, `5` not charging). Treating `0x02` (**Discharging**) as `is_charging = true` keeps the `+` symbol active while discharging on battery power.
 
 **Required Fixes:**
 * **VBUS ADC Validity Gate & Clamp (`src/axp2101_bsp/axp2101_bsp.c`):** Only accept `VBUS` ADC voltage when `raw_vbus_good` (`STATUS1` bit 5) is `true` and `vbus_mv` is within valid USB bounds (`3800 <= vbus_mv <= 6500`, rejecting 14-bit open-circuit readings `>= 16000 mV`). Force `status->vbus_voltage_v = 0.0f` whenever `!raw_vbus_good` or `status->vbus_good == false`.
-* **Strict `STATUS2` Charging Decode (`src/axp2101_bsp/axp2101_bsp.c`):** Compute `status->is_charging` strictly as `status->vbus_good && (((st[1] >> 5) & 0x03) == 0x01 || ((st[1] & 0x07) >= 1 && (st[1] & 0x07) <= 3))` — never treat `0x02` (Discharging) as charging.
+* **Strict `STATUS2` Charging Decode (`src/axp2101_bsp/axp2101_bsp.c`):** Compute `status->is_charging` strictly as `status->vbus_good && (((st[1] >> 5) & 0x03) == 0x01 || ((st[1] & 0x07) >= 1 && (st[1] & 0x07) <= 3))` -- never treat `0x02` (Discharging) as charging.
 * **VBAT Open-Circuit Guard (`src/axp2101_bsp/axp2101_bsp.c`):** Gate `VBAT` (`0x34`/`0x35`) on `STATUS1` bit 3 (battery present) and reject open-circuit full-scale readings (`mv >= 5000`).
 * **Transition & Telemetry Logging (`RTK_Rover.ino` / `e220_driver.cpp`):** Log explicit `[POWER]` state transitions (`USB -> BATTERY` and `BATTERY -> USB`) in `RTK_Rover.ino` and include the active power source / voltage state in `[TELEM]` and `[E220 LORA TX]` serial logs.
 
@@ -370,7 +370,7 @@ sequenceDiagram
 ### Phase 9.5: Lab Loopback Bench Testing
 1. Run paired bench test between Pi 4B Base and ESP32 Rover for 30 minutes.
 2. Disconnect UM982 serial line: verify that rover immediately sets `NO GNSS DATA` and halts TDMA uplink bursts within 2 seconds.
-3. Unplug USB power: verify header transitions cleanly from `USB 4.78V+` to battery icon, percentage, and `VBAT` (e.g. `4.1xV`) within the 2–4s debounce window without `16.37V` or lingering `+`, and verify `[POWER] USB -> BATTERY` in serial log.
+3. Unplug USB power: verify header transitions cleanly from `USB 4.78V+` to battery icon, percentage, and `VBAT` (e.g. `4.1xV`) within the 2--4s debounce window without `16.37V` or lingering `+`, and verify `[POWER] USB -> BATTERY` in serial log.
 4. Measure Uplink PDR: Target $>98\%$ packet delivery with zero collisions.
 5. Trigger remote rate switches between $9.6\text{k}$ and $19.2\text{k}$; verify clean reconnection in $\le 2$ seconds.
 

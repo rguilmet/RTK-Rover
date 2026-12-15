@@ -5,20 +5,21 @@ This directory houses `RTK_Rover`-specific Python and shell utilities for the RT
 > [!NOTE]
 > Generic, reusable hardware setup and bench utilities (`setup_e220.py`, `scan_e220_channels.py`, `bench_e220_multirate.py`, `test_e220_link.py`, `setup_um98x.py`) live in [`Field_Instrument_Core/extras/tools/`](https://github.com/rguilmet/field-instrument-core/tree/main/extras/tools).
 
-## 1. Local `RTK_Rover` Script Index (`19` Active Files)
+## 1. Local `RTK_Rover` Script Index (`20` Active Files)
 
 ### Base Station LoRa Pacer & Deployment
 | Script | Version | Purpose |
 | :--- | :---: | :--- |
-| [`e220_pacer.py`](e220_pacer.py) | `v3.7.1` | Architecture 2B asynchronous ping-pong mailbox Ebyte `E220-900T30S` LoRa daemon (`<= 200 B` coalescing, Stage-1 calibrated ToA + guard pacing, consolidated `Second 0` macro-cycle, `48 B` V3 telemetry uplink, and 4-ACK 3-rate switching). |
-| [`e220-pacer.service`](e220-pacer.service) | `--` | `systemd` unit definition running `/usr/local/bin/e220_pacer.py` against `/etc/default/e220-pacer`. |
-| [`update_e220_pacer.sh`](update_e220_pacer.sh) | `--` | Raspberry Pi deployment script that strips CRLF line endings, installs pacer/verifier scripts to `/usr/local/bin/` and `e220-pacer.service`, reloads `systemd`, and tails journal logs (`--no-follow` supported). |
+| [`e220_pacer.py`](e220_pacer.py) | `v3.8.0` | Architecture 2B asynchronous ping-pong mailbox Ebyte `E220-900T30S` LoRa daemon (`<= 200 B` coalescing, Stage-1 calibrated ToA + guard pacing, consolidated `Second 0` macro-cycle, `48 B` V3 telemetry uplink, 4-ACK 3-rate switching, `os.fsync` atomic state, `--self-test`, `--dry-run`). |
+| [`e220-pacer.service`](e220-pacer.service) | `--` | Hardened `systemd` unit (`NoNewPrivileges=true`, `EnvironmentFile=-/etc/default/e220-pacer`) running `/usr/local/bin/e220_pacer.py`. |
+| [`e220-pacer.env.example`](e220-pacer.env.example) | `--` | Placeholder `/etc/default/e220-pacer` environment template (never commit live `/etc/default/*` files). |
+| [`update_e220_pacer.sh`](update_e220_pacer.sh) | `--` | Raspberry Pi deployment script running `--self-test` pre-flight, stripping CRLF line endings, installing scripts & `e220-pacer.service`, reloading `systemd`, and tailing journal logs (`--no-follow`, `--dry-run`). |
 | [`set_e220_power.py`](set_e220_power.py) | `v1.1.0` | Runtime utility to switch E220 TX power (`21`/`24`/`27`/`30 dBm`) via EEPROM Mode 3 + readback, sync `/etc/default/e220-pacer`, and restart `e220-pacer.service`. |
 
 ### Bench Verification & Unit Tests
 | Script | Version | Purpose |
 | :--- | :---: | :--- |
-| [`stage2_bench_verify.py`](stage2_bench_verify.py) | `v1.0.3` | Architecture 2B split-desk verifier: `--self-test` (`7/7` offline suite), `--mode pi-bench`, `--mode pi-feeder`, `--mode rover-monitor`, and `--from-log` scorecard. |
+| [`stage2_bench_verify.py`](stage2_bench_verify.py) | `v1.0.4` | Architecture 2B split-desk verifier: `--self-test` (`7/7` offline suite), `--mode pi-bench`, `--mode pi-feeder`, `--mode rover-monitor`, and `--from-log` scorecard. |
 | [`verify_g1_outdoor_soak.py`](verify_g1_outdoor_soak.py) | `v1.1.0` | Plan 2 Gate G1 outdoor `I2C1` & beam compass soak scorer (`0` `I2C0` delta errors, `< 2 deg` static heading RMS, `<= 1.0 deg` static pitch RMS, `< 2 deg` `FIX -> CMP` jump, `--self-test`). |
 | [`test_rover_telemetry.py`](test_rover_telemetry.py) | `--` | Unit test verifying `48 B` V3 telemetry packing, CRC16-CCITT, atomic JSON output, rolling CSV pruning, and rate-switch control frames. |
 | [`test_line_stakeout.py`](test_line_stakeout.py) | `--` | Offline test harness verifying WGS84 line-stakeout stationing, signed cross-track offset (`L/R`), and quadrant bearing formatting. |
@@ -59,7 +60,7 @@ This directory houses `RTK_Rover`-specific Python and shell utilities for the RT
 ### Security & Git Hooks
 | Script | Version | Purpose |
 | :--- | :---: | :--- |
-| [`check_secrets.py`](check_secrets.py) | `v1.2.0` | Pre-push/pre-commit privacy & secrets scanner checking working files and Git history against generic patterns and optional `.secrets.local`. |
+| [`check_secrets.py`](check_secrets.py) | `v2.0.0` | Pre-push/pre-commit privacy & secrets scanner checking working files and Git history against Cloud/IoT/SBC patterns and optional `.secrets.local`. |
 | [`install_git_hooks.py`](install_git_hooks.py) | `v1.2.0` | Installs `.git/hooks/pre-push` wrapper invoking `scripts/check_secrets.py`. |
 
 ---

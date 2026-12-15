@@ -5,19 +5,33 @@
 #              from the directory containing this script (stripping any Windows CRLF),
 #              reloads systemd units, restarts e220-pacer, and tails journal logs.
 # Usage (from inside the same directory):
-#   ./update_e220_pacer.sh              # Deploy + follow logs
-#   ./update_e220_pacer.sh --no-follow  # Deploy + print last 40 lines & exit
+#   ./update_e220_pacer.sh              # Self-test + deploy + follow logs
+#   ./update_e220_pacer.sh --no-follow  # Self-test + deploy + print last 40 lines & exit
+#   ./update_e220_pacer.sh --dry-run    # Run self-tests & print planned commands only
 #   bash update_e220_pacer.sh           # Works without chmod +x
 # =============================================================================
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 FOLLOW_LOGS=1
+DRY_RUN=0
+
+run_cmd() {
+    if [[ "${DRY_RUN}" -eq 1 ]]; then
+        echo "[DRY-RUN] $*"
+    else
+        "$@"
+    fi
+}
 
 install_lf_file() {
     local src="$1"
     local dst="$2"
     local mode="$3"
+    if [[ "${DRY_RUN}" -eq 1 ]]; then
+        echo "[DRY-RUN] install (LF) -m ${mode} ${src} -> ${dst}"
+        return 0
+    fi
     local tmp
     tmp="$(mktemp)"
     tr -d '\r' < "${src}" > "${tmp}"
@@ -30,8 +44,11 @@ for arg in "$@"; do
         -n|--no-follow)
             FOLLOW_LOGS=0
             ;;
+        -d|--dry-run)
+            DRY_RUN=1
+            ;;
         -h|--help)
-            echo "Usage: ./$(basename "$0") [--no-follow]"
+            echo "Usage: ./$(basename "$0") [--no-follow] [--dry-run]"
             exit 0
             ;;
         *)
@@ -46,8 +63,18 @@ if [[ ! -f "${SCRIPT_DIR}/e220_pacer.py" ]]; then
     exit 1
 fi
 
+echo "[PREFLIGHT] Running offline self-tests..."
+python3 "${SCRIPT_DIR}/e220_pacer.py" --self-test
+if [[ -f "${SCRIPT_DIR}/stage2_bench_verify.py" ]]; then
+    python3 "${SCRIPT_DIR}/stage2_bench_verify.py" --self-test
+fi
+
+if [[ ! -f /etc/default/e220-pacer ]]; then
+    echo "[WARN] /etc/default/e220-pacer missing; copy e220-pacer.env.example manually (chmod 0640) if overriding defaults."
+fi
+
 echo "[UPDATE] Stopping running e220-pacer.service before replacing scripts..."
-sudo systemctl stop e220-pacer || true
+run_cmd sudo systemctl stop e220-pacer || true
 
 echo "[UPDATE] Installing from local directory: ${SCRIPT_DIR}"
 for script_name in e220_pacer.py stage2_bench_verify.py bench_e220_multirate.py set_e220_power.py scan_e220_channels.py; do
@@ -63,10 +90,15 @@ if [[ -f "${SCRIPT_DIR}/e220-pacer.service" ]]; then
 fi
 
 echo "[UPDATE] Reloading systemd unit definitions (daemon-reload)..."
-sudo systemctl daemon-reload
+run_cmd sudo systemctl daemon-reload
 
 echo "[UPDATE] Starting e220-pacer.service..."
-sudo systemctl start e220-pacer
+run_cmd sudo systemctl start e220-pacer
+
+if [[ "${DRY_RUN}" -eq 1 ]]; then
+    echo "[DRY-RUN] Deployment dry-run complete."
+    exit 0
+fi
 
 STATE="$(sudo systemctl is-active e220-pacer || true)"
 echo "[UPDATE] Service state: ${STATE}"

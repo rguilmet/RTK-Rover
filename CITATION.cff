@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+title: "RTK_Rover: Dual-Antenna ESP32-S3 RTK GNSS Rover & E220 LoRa Base Pacer"
+message: "If you use this firmware, CAD design, or documentation, please cite it using the metadata below. Firmware and scripts are GPL-3.0 licensed; authored documentation and CAD files are CC-BY-4.0 licensed."
+type: software
+authors:
+  - family-names: "Guilmet"
+    given-names: "Roland"
+    alias: "rguilmet"
+repository-code: "https://github.com/rguilmet/RTK-Rover"
+url: "https://github.com/rguilmet/RTK-Rover"
+license: "GPL-3.0"
+version: "0.16.0"
+date-released: "2026-12-15"
+keywords:
+  - "rtk-gnss"
+  - "esp32-s3"
+  - "lora"
+  - "surveying"
+  - "open-hardware"

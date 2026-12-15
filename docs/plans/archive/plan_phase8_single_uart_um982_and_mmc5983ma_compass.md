@@ -20,7 +20,7 @@ Before splitting the codebase into `Field_Instrument_Core` and building the new 
    * Consolidating `RTCM3` injection onto `COM1` (`Serial1`, `GPIO 17/18` @ `115200` baud) completely eliminates `Serial2` (`COM2`, `GPIO 47/48`), **removes 2 wires from the UM982 harness**, frees **`GPIO 47` and `GPIO 48`**, and reclaims **$\sim 6\text{ KB}$ of internal `DRAM0` SRAM** (UART2 RX/TX ring buffers and driver state).
 2. **Boot-Time Auto-Detection & Integration of the `MMC5983MA` 3-Axis Compass (Plug-and-Play When Sensor Arrives Next Week):**
    * By probing I2C address **`0x30`** (`Product ID 1` register `0x2F == 0x30`) on the existing thread-safe `400 kHz` `i2c_bsp` bus (`SCL = GPIO 7`, `SDA = GPIO 8`) at boot:
-     * **Before the module arrives (Today):** Firmware detects no device at `0x30`, logs `[MAG] MMC5983MA (0x30) not present — using 6-DOF IMU fallback`, and runs with zero regressions.
+     * **Before the module arrives (Today):** Firmware detects no device at `0x30`, logs `[MAG] MMC5983MA (0x30) not present -- using 6-DOF IMU fallback`, and runs with zero regressions.
      * **The moment you plug in the `MMC5983MA` (Next Week):** Firmware automatically detects `0x30`, executes hardware **`SET/RESET` degaussing pulses** to cancel bridge offset and temperature drift, and activates the **`HDG COMP` 9-DOF AHRS** (continuously auto-calibrated to True North whenever `UM982` `HDG FIX` is active).
 
 ```mermaid
@@ -32,7 +32,7 @@ flowchart LR
     end
 
     subgraph After["Target v0.8.0 (Single UART COM1 + Auto-Detected 9-DOF Compass)"]
-        E2["ESP32-S3 (3.5B)\n• Serial2 Disabled (+6KB DRAM0)\n• IO47 & IO48 Freed!"] <==>|Serial1: IO17/18 @ 115200\nFull-Duplex: NMEA/Hdg RX\n+ Boot Cmds & RTCM3 TX| U2_C1["UM982 COM1\n(COM2 Disconnected)"]
+        E2["ESP32-S3 (3.5B)\n* Serial2 Disabled (+6KB DRAM0)\n* IO47 & IO48 Freed!"] <==>|Serial1: IO17/18 @ 115200\nFull-Duplex: NMEA/Hdg RX\n+ Boot Cmds & RTCM3 TX| U2_C1["UM982 COM1\n(COM2 Disconnected)"]
         Q2["Onboard QMI8658 (0x6B)\n6-DOF Accel + Gyro"] -->|I2C0 IO7/8 (400kHz)| E2
         M2["Outboard MMC5983MA (0x30)\nAuto-Detected at Boot\nSET/RESET Degaussing"] -.->|I2C0 IO7/8 (400kHz)\non T-Bar Crossbar| E2
     end
@@ -48,7 +48,7 @@ Because UART `TX` (`ESP32 GPIO 18 -> UM982 COM1 RX`) and `RX` (`UM982 COM1 TX ->
 | Direction on `UM982 COM1` | Signals Carried | Peak Throughput | `%` of `115200` Capacity | Collision Risk |
 | :--- | :--- | :---: | :---: | :--- |
 | **`UM982 COM1 TX` $\to$ `ESP32 RX1` (`GPIO 17`)** | `GPGGA` (2Hz), `GPRMC` (1Hz), `GPGST` (2Hz), `GPGSV` (1Hz), `UNIHEADINGA` (2Hz), `GNGGAH` (1Hz), `BASEINFOA` (1Hz) | `~1,850 B/s` | **`16.1%`** | **Zero** (Dedicated RX wire) |
-| **`ESP32 TX1` (`GPIO 18`) $\to$ `UM982 COM1 RX`** | • **Boot (`setup()`):** ASCII setup commands (`MODE ROVER SURVEY`, etc.)<br>• **Runtime (`task_rover_core0`):** Verified `CRC24Q` RTCM3 frames (`1006, 1074, 1084, 1094, 1230`) | `~650 B/s` | **`5.6%`** | **Zero** (Boot commands finish before Core 0 RTCM task starts; guarded by `s_com1_tx_mutex`) |
+| **`ESP32 TX1` (`GPIO 18`) $\to$ `UM982 COM1 RX`** | * **Boot (`setup()`):** ASCII setup commands (`MODE ROVER SURVEY`, etc.)<br>* **Runtime (`task_rover_core0`):** Verified `CRC24Q` RTCM3 frames (`1006, 1074, 1084, 1094, 1230`) | `~650 B/s` | **`5.6%`** | **Zero** (Boot commands finish before Core 0 RTCM task starts; guarded by `s_com1_tx_mutex`) |
 
 ### 2.2 Multiplexed Protocol Handling on `COM1` (Both Directions)
 
@@ -60,19 +60,19 @@ Consolidating onto a single UART means `COM1` carries mixed protocol traffic in 
 2. **Preventing Mid-Frame Interleaving on `ESP32-S3` TX:**
    * While the `UM982` accepts both protocols on `COM1`, an ASCII command **must never be injected in the middle of a multi-byte `RTCM3` binary frame** (which would corrupt the `RTCM3` `CRC24Q` and cause the `UM982` to discard both the RTCM packet and the command).
    * **Safeguard 1 (Boot vs. Runtime Separation):** All boot setup commands (`VERSIONA`, `UNLOGALL`, `MODE ROVER SURVEY`, `CONFIG HEADING ...`, `GPGGA COM1 0.5`, `SAVECONFIG`) execute synchronously in `um982_driver_init()` during `setup()` **before** `task_rover_core0` starts polling the `E220` radio. A `s_com1_tx_boot_complete` gate blocks any RTCM forwarding until boot configuration finishes.
-   * **Safeguard 2 (Atomic Frame Forwarding & TX Mutex):** During runtime, [`e220_driver.cpp`](../src/e220_driver/e220_driver.cpp) already stages each complete `RTCM3` frame (`25–220 B`) in `rx_stage[]` and verifies its 24-bit `CRC24Q` before calling `um982_forward_rtcm_to_com2(rx_stage, total_len)` in a single atomic write. By expanding `Serial1.setTxBufferSize(4096)` and guarding both `send_um982_com1_command()` and `um982_forward_rtcm_to_com2()` with a FreeRTOS mutex (`s_com1_tx_mutex`), a complete `RTCM3` frame and a complete `ASCII\r\n` command can **never** interleave byte-for-byte on `Serial1`.
+   * **Safeguard 2 (Atomic Frame Forwarding & TX Mutex):** During runtime, [`e220_driver.cpp`](../src/e220_driver/e220_driver.cpp) already stages each complete `RTCM3` frame (`25--220 B`) in `rx_stage[]` and verifies its 24-bit `CRC24Q` before calling `um982_forward_rtcm_to_com2(rx_stage, total_len)` in a single atomic write. By expanding `Serial1.setTxBufferSize(4096)` and guarding both `send_um982_com1_command()` and `um982_forward_rtcm_to_com2()` with a FreeRTOS mutex (`s_com1_tx_mutex`), a complete `RTCM3` frame and a complete `ASCII\r\n` command can **never** interleave byte-for-byte on `Serial1`.
 
 #### B. `UM982 COM1 TX` $\to$ `ESP32-S3 RX1` (Mixed `NMEA`, `#UNIHEADINGA`/`#BASEINFOA` & Command Responses)
-When `COM1` is already streaming `10–15 lines/sec` of `NMEA` (e.g., on a warm reboot after `SAVECONFIG`, or after periodic logs are enabled), command responses (`$command,CONFIG,response: OK*54`, `#VERSIONA,...`, `#MODE,...`, `#CONFIG,...`) arrive interleaved line-by-line with `$GNGGA`, `$GNRMC`, `$GNGSV`, `#UNIHEADINGA`, and `#BASEINFOA`. We must harden `um982_poll_com1()` and `process_com1_line()` across five specific areas:
+When `COM1` is already streaming `10--15 lines/sec` of `NMEA` (e.g., on a warm reboot after `SAVECONFIG`, or after periodic logs are enabled), command responses (`$command,CONFIG,response: OK*54`, `#VERSIONA,...`, `#MODE,...`, `#CONFIG,...`) arrive interleaved line-by-line with `$GNGGA`, `$GNRMC`, `$GNGSV`, `#UNIHEADINGA`, and `#BASEINFOA`. We must harden `um982_poll_com1()` and `process_com1_line()` across five specific areas:
 
 1. **Strict 3-Way Line Demultiplexer in `process_com1_line()`:**
-   * **Stream 1 — Standard NMEA 0183 (`$GNGGA`, `$GNGGAH`, `$GNRMC`, `$GNGST`, `$GNGSV`, `$GNHDT`, `$GNTHS`):**
+   * **Stream 1 -- Standard NMEA 0183 (`$GNGGA`, `$GNGGAH`, `$GNRMC`, `$GNGST`, `$GNGSV`, `$GNHDT`, `$GNTHS`):**
      * Verify NMEA `*XX` XOR checksum before parsing.
      * Increment `port_stats.nmea_sentences_ok` and update `port_stats.last_com1_line`.
-   * **Stream 2 — Unicore Periodic ASCII Telemetry (`#UNIHEADINGA`, `#BASEINFOA`):**
+   * **Stream 2 -- Unicore Periodic ASCII Telemetry (`#UNIHEADINGA`, `#BASEINFOA`):**
      * Parse dual-antenna heading/pitch/baseline and Base Station ECEF coordinates.
      * Increment `port_stats.heading_sentences_ok`.
-   * **Stream 3 — Command & Query Responses (`$command,`, `#VERSIONA,`, `#MODE,`, `$MODE,`, `#CONFIG,`, `$CONFIG,`):**
+   * **Stream 3 -- Command & Query Responses (`$command,`, `#VERSIONA,`, `#MODE,`, `$MODE,`, `#CONFIG,`, `$CONFIG,`):**
      * Match using strict prefixes (`strncmp`) rather than loose `strstr` substrings.
      * Store the latest command ACK/response in `port_stats.last_com2_line` (repurposed as the **Dedicated Last Command Response / RTCM Status** buffer on Tile 4) so incoming `2 Hz` `$GNGGA` / `$GNGSV` sentences never overwrite the most recent command response!
      * Set specific volatile ACK flags (`version_ack_received`, `saveconfig_ack_received`, `mode_query_ack_received`) so `um982_run_powerup_selftest()` and `um982_configure_rover_defaults()` wait for the exact command ACK line even if pre-existing NMEA lines arrive in between.
@@ -119,7 +119,7 @@ To verify Single-UART `COM1` consolidation and maintain a deterministic known st
 ## 3. Part 2: `MMC5983MA` Auto-Detection, `SET/RESET` Driver & 9-DOF Heading Fusion
 
 ### 3.1 Hardware Connection on the Current `3.5B` Prototype (Next Week)
-* Mount the SparkFun Qwiic Micro `MMC5983MA` (`SEN-19921`) out on the existing aluminum T-bar crossbar (`6"`–`10"` away from the center pole clamp / battery pack).
+* Mount the SparkFun Qwiic Micro `MMC5983MA` (`SEN-19921`) out on the existing aluminum T-bar crossbar (`6"`--`10"` away from the center pole clamp / battery pack).
 * Connect the 4-wire Qwiic cable to the `3.5B` primary I2C0 bus (`400 kHz`):
   * **Black (`GND`)** $\to$ `GND`
   * **Red (`3.3V`)** $\to$ `3V3`
@@ -139,11 +139,11 @@ All I2C transactions use the existing thread-safe `i2c_bsp_lock()` / `i2c_master
 
 1. **Boot Auto-Detection (`mmc5983ma_init()`):**
    * Probes I2C address `0x30` and reads register **`0x2F` (`PRODUCT_ID_1`)**.
-   * If the bus NACKs or `reg[0x2F] != 0x30`: sets `s_mag_present = false`, logs `[MAG] MMC5983MA (0x30) not detected — 6-DOF mode active`, and returns `false` cleanly.
-   * If `reg[0x2F] == 0x30`: sets `s_mag_present = true`, issues a software reset (`CTRL1 = 0x80`, wait `15 ms`), configures **`BW = 01` (`200 Hz` / `4 ms` decimation, `0.6 mG` noise)** and **`CM_Freq = 100` (`50 Hz` continuous measurement mode, `18-bit` resolution = `16,384 LSB/Gauss` = `163.84 LSB/µT`)**, and executes an initial **`SET/RESET` bridge offset calibration**.
+   * If the bus NACKs or `reg[0x2F] != 0x30`: sets `s_mag_present = false`, logs `[MAG] MMC5983MA (0x30) not detected -- 6-DOF mode active`, and returns `false` cleanly.
+   * If `reg[0x2F] == 0x30`: sets `s_mag_present = true`, issues a software reset (`CTRL1 = 0x80`, wait `15 ms`), configures **`BW = 01` (`200 Hz` / `4 ms` decimation, `0.6 mG` noise)** and **`CM_Freq = 100` (`50 Hz` continuous measurement mode, `18-bit` resolution = `16,384 LSB/Gauss` = `163.84 LSB/uT`)**, and executes an initial **`SET/RESET` bridge offset calibration**.
 2. **Periodic Hardware `SET/RESET` Degaussing & Bridge-Offset Elimination (`mmc5983ma_calibrate_bridge_offset()`):**
    * Per Page 18 of the `MMC5983MA` Datasheet (`Rev A`):
-     1. Write `0x08` (`SET` bit) to `Internal Control 0` (`0x09`) $\rightarrow$ pulses `500 ns` restoring current through the AMR film via the `10 µF` `CAP` reservoir capacitor.
+     1. Write `0x08` (`SET` bit) to `Internal Control 0` (`0x09`) $\rightarrow$ pulses `500 ns` restoring current through the AMR film via the `10 uF` `CAP` reservoir capacitor.
      2. Trigger measurement (`TM_M = 0x01`) and read 18-bit $\mathbf{M}_{\text{SET}} = (+\mathbf{H} + \mathbf{Offset})$.
      3. Write `0x10` (`RESET` bit) to `Internal Control 0` (`0x09`) $\rightarrow$ flips AMR magnetization $180^\circ$.
      4. Trigger measurement (`TM_M = 0x01`) and read 18-bit $\mathbf{M}_{\text{RESET}} = (-\mathbf{H} + \mathbf{Offset})$.
@@ -170,13 +170,13 @@ All I2C transactions use the existing thread-safe `i2c_bsp_lock()` / `i2c_master
 2. **Iron-Pipe / Magnetic Anomaly Gatekeeper:**
    * Compares live $\|\mathbf{B}\|$ against $B_{\text{ref\_uT}}$. If $\big|\|\mathbf{B}\| - B_{\text{ref\_uT}}\big| > 3.5\,\mu\text{T}$ (`35 mG`, e.g., holding the pole next to an iron boundary pipe, steel fence post, or truck), `mag_anomaly_detected = true` and the 9-DOF filter temporarily ignores magnetic yaw updates, coasting purely on the `QMI8658` gyro until the pole moves away from the iron disturbance.
 3. **Updated Heading Source Priority Chain (`HeadingSource_t`):**
-   * `HDG_SRC_DUAL_FIX` (`1`) — `UM982` narrow-lane integer carrier phase (`0.20°`) + continuous compass auto-calibrator.
-   * `HDG_SRC_DUAL_FLT` (`2`) — `UM982` float baseline (if baseline length passes $\pm 15\text{ cm}$ sanity check).
-   * `HDG_SRC_WALK` (`3`) — Kinematic displacement ("Walk 3 Steps" $\ge 0.70\text{ m}$) / COG while moving.
-   * **`HDG_SRC_COMP` (`5`, New Badge: `HDG CMP` / `CMP` in Vivid Teal `#14B8A6`)** — 9-DOF complementary filter ($\psi_k = 0.98(\psi_{k-1} + \omega_z \Delta t) + 0.02(\psi_{\text{mag}} + \Delta\psi_{\text{tare}})$):
+   * `HDG_SRC_DUAL_FIX` (`1`) -- `UM982` narrow-lane integer carrier phase (`0.20 deg`) + continuous compass auto-calibrator.
+   * `HDG_SRC_DUAL_FLT` (`2`) -- `UM982` float baseline (if baseline length passes $\pm 15\text{ cm}$ sanity check).
+   * `HDG_SRC_WALK` (`3`) -- Kinematic displacement ("Walk 3 Steps" $\ge 0.70\text{ m}$) / COG while moving.
+   * **`HDG_SRC_COMP` (`5`, New Badge: `HDG CMP` / `CMP` in Vivid Teal `#14B8A6`)** -- 9-DOF complementary filter ($\psi_k = 0.98(\psi_{k-1} + \omega_z \Delta t) + 0.02(\psi_{\text{mag}} + \Delta\psi_{\text{tare}})$):
      * Active immediately at cold boot if `UNIHEADINGA` has not locked yet (`0.0 s` wait in deep woods).
      * Active indefinitely when stationary under dense canopy (`no 45-second timeout!`).
-   * `HDG_SRC_GYRO` (`4`) / `HDG_SRC_HOLD` (`6`) — Fallback if `MMC5983MA` is not installed (`6-DOF` mode) or during a temporary $\|\mathbf{B}\|$ iron anomaly.
+   * `HDG_SRC_GYRO` (`4`) / `HDG_SRC_HOLD` (`6`) -- Fallback if `MMC5983MA` is not installed (`6-DOF` mode) or during a temporary $\|\mathbf{B}\|$ iron anomaly.
 
 ---
 
@@ -196,24 +196,24 @@ All I2C transactions use the existing thread-safe `i2c_bsp_lock()` / `i2c_master
 
 ## 5. Step-by-Step Implementation & Verification Plan
 
-### Phase 8A: Build & Verify on Current Hardware (Today — Before `MMC5983MA` Arrives)
-1. **Step 1 — Single-UART `UM982 COM1` Consolidation:**
+### Phase 8A: Build & Verify on Current Hardware (Today -- Before `MMC5983MA` Arrives)
+1. **Step 1 -- Single-UART `UM982 COM1` Consolidation:**
    * Update `src/um982_driver/um982_driver.cpp` and `user_config.h` to send `RTCM3` over `Serial1` (`COM1`, `GPIO 17/18`), disable `Serial2` (`COM2`), and configure `UM982` with `UNLOGALL COM2`.
-2. **Step 2 — Auto-Detected `MMC5983MA` Driver & 9-DOF `nav_engine` Integration:**
+2. **Step 2 -- Auto-Detected `MMC5983MA` Driver & 9-DOF `nav_engine` Integration:**
    * Create `src/mag_bsp/mmc5983ma_driver.h` and `src/mag_bsp/mmc5983ma_driver.cpp`.
    * Integrate boot auto-detection (`0x30`), `SET/RESET` offset cancellation, `UM982` True-North auto-tare learning, and `HDG_SRC_COMP` into `nav_engine.cpp`, `rover_api.h`, `settings_manager.cpp`, and `RTK_Rover.ino`.
-3. **Step 3 — Bench & Outdoor Verification (Without Compass Module Attached):**
+3. **Step 3 -- Bench & Outdoor Verification (Without Compass Module Attached):**
    * Physically disconnect `UM982 COM2` wires (`GPIO 47` and `GPIO 48`).
    * Boot `RTK_Rover v0.8.0`:
-     * Verify `[UM982 COM1 TEST] PASS` and `[MAG] MMC5983MA (0x30) not detected — 6-DOF fallback active`.
+     * Verify `[UM982 COM1 TEST] PASS` and `[MAG] MMC5983MA (0x30) not detected -- 6-DOF fallback active`.
      * Verify LoRa RTCM3 corrections flow into `UM982 COM1` (`RTCM: 1.0s`), achieving **`RTK FIX`** and **`HDG FIX`** on a single 4-wire UART connection (`5V`, `GND`, `IO17`, `IO18`).
      * Verify `[MEM] Post-Setup Heap` shows the extra `~6 KB` of reclaimed internal `DRAM0` SRAM.
 
-### Phase 8B: Plug-and-Play Verification (Next Week — When `MMC5983MA` Arrives)
-1. **Step 1 — Plug in Qwiic `MMC5983MA` to `GPIO 7 (SCL)` / `GPIO 8 (SDA)` on T-Bar:**
+### Phase 8B: Plug-and-Play Verification (Next Week -- When `MMC5983MA` Arrives)
+1. **Step 1 -- Plug in Qwiic `MMC5983MA` to `GPIO 7 (SCL)` / `GPIO 8 (SDA)` on T-Bar:**
    * Boot `RTK_Rover v0.8.0` with zero code changes needed.
-   * Confirm Serial log and Tile 4 report `[MAG] MMC5983MA (0x30) ONLINE — Product ID 0x30, SET/RESET Offset Calibrated`.
-2. **Step 2 — Field Auto-Calibration & Canopy Test:**
+   * Confirm Serial log and Tile 4 report `[MAG] MMC5983MA (0x30) ONLINE -- Product ID 0x30, SET/RESET Offset Calibrated`.
+2. **Step 2 -- Field Auto-Calibration & Canopy Test:**
    * Stand in open sky until `UM982` achieves `HDG FIX`; slowly rotate the pole $90^\circ\text{--}180^\circ$ and verify `Mag Tare` converges automatically on Tile 3.
    * Disconnect `ANT2` (simulating total Slave antenna loss in deep hemlock canopy) and verify:
      * Heading immediately transitions to **`[CMP]`** (`HDG_SRC_COMP`) with $< 1.5^\circ$ step change.

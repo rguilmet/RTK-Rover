@@ -11,3 +11,6 @@
 *.json text eol=lf
 *.sh text eol=lf
 *.service text eol=lf
+*.env.example text eol=lf
+*.cff text eol=lf
+LICENSE text eol=lf

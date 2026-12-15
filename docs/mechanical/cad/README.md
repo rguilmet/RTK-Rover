@@ -114,3 +114,9 @@ Parametric 3D-printable PETG field controller enclosure for the RTK Rover (**`12
   * `1 x PJ-324M 3.5mm` panel-mount stereo jack (`12.0 x 14.0 x 6.3 mm` body + `Dia 8.0 mm M6` round knurled nut; `2.00 mm` exposed thread outside `X = -60.0` when seated in the `1.50 mm` inner anti-rotation recess).
   * `4 x Dia 1.75 mm` clear PETG filament stubs pressed into `Top_Cover` `UM982` LED holes and trimmed flush.
   * Optional `1 mm` closed-cell neoprene/EVA foam pad behind the LiPo cell in `Battery_Cradle` and around the speaker rim.
+
+---
+
+## 7. CAD Licensing & Attribution
+
+* **3D Mechanical CAD (`STEP`, `STL`, `DXF`, `CadQuery`/`OpenSCAD` sources) & CAD Documentation:** Licensed under [Creative Commons Attribution 4.0 International (CC-BY-4.0)](https://creativecommons.org/licenses/by/4.0/) -- attributed to Roland Guilmet (`rguilmet`), see [`CITATION.cff`](../../../CITATION.cff).

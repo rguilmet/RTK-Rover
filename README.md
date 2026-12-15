@@ -166,7 +166,7 @@ Settings are loaded from `/settings.json` on the MicroSD card (or internal `FFat
   "ntrip_port": 2101,
   "ntrip_mountpoint": "",
   "ntrip_user_email": "",
-  "ntrip_password": "none",
+  "ntrip_password": "",
   "wifi_ssid": "YourWiFiSSID",
   "wifi_password": "YourWiFiPassword",
   "line_log_max_m": 50.0,
@@ -191,16 +191,19 @@ Settings are loaded from `/settings.json` on the MicroSD card (or internal `FFat
 Python command-line tools and Pi deployment scripts in [`scripts/`](scripts/README.md) automate cadastral COGO network solving, waypoint generation, hardware pacing, bench verification, and security scanning (see [`scripts/README.md`](scripts/README.md) for the complete `22`-file index):
 
 * **`cogo_solver.py` (`v1.2.0`):** Generic schema-driven Cadastral Coordinate Geometry (COGO) & Traverse Engine. Solves metes-and-bounds deed descriptions, circular road curve geometry (PC, PT, center of curvature, arc midpoint), intermediate stationing, and ground-truth RTK control ties. Computes linear traverse misclosure, precision ratios (`1 : N`), and balances loops via Compass Rule (Bowditch Adjustment). Supports multi-parcel adjoiner boundary snapping and exports **`20`-column cadastral `waypoints.csv`** (`poly_order` boundary vertices & tie-lines), Google Earth KML, RFC 7946 GeoJSON, AutoCAD DXF (with dedicated layers), and ASCII closure reports. See the [Cadastral COGO Solver Guide](docs/cogo_solver_guide.md).
-* **`check_secrets.py` (`v1.1.1`):** Security and privacy verification engine. Scans Git tracked files and unpushed commits for exposed credentials, cryptographic keys, and absolute user paths. Dynamically loads local personal search tokens from an unversioned `.secrets.local` configuration.
-* **`install_git_hooks.py` (`v1.1.0`):** Installs the pre-push security verification hook into `.git/hooks/pre-push`.
+* **`check_secrets.py` (`v2.0.0`):** Security and privacy verification engine. Scans Git tracked files and unpushed commits for exposed credentials (Cloud/Firebase/Cloudflare/Azure/AWS, Linux SBC/IoT edge, SSH keys), cryptographic keys, and absolute user paths. Dynamically loads local personal search tokens from an unversioned `.secrets.local` configuration.
+* **`install_git_hooks.py` (`v1.2.0`):** Installs the pre-push security verification hook into `.git/hooks/pre-push`.
 * **`kml_to_waypoints.py` (`v1.0.0`):** Converts Google Earth or GIS `.kml` boundary polygons, paths, and placemarks directly into Rover CSV waypoint format with automatic label sanitization and multi-line description handling.
 * **`validate_waypoints.py` (`v1.2.0`):** Checks syntax, column count, bounds, and computes leg-by-leg distances, bearings, and closed-loop perimeter for any waypoint CSV file.
-* **`e220_pacer.py` (`v3.7.1`):** Base station hardware pacer daemon using Architecture 2B asynchronous ping-pong mailboxes, smart `<= 200 B` coalescing, starvation-fair constellation round robin, Stage-1-calibrated `ToA + 30/35 ms` guard pacing (`AUX` edge supervision on `201..400 B`), content-independent consolidated `Second 0` pause (`--macro-cycle-s`, default `5`), empty MSM dropper (`<= 28 B`), `48 B` V3 telemetry (`FW:vX.Y.Z`), and 4-ACK synchronized 3-rate air switching (`19.2k` / `9.6k` / `4.8k`).
-* **`stage2_bench_verify.py` (`v1.0.3`):** One-command Architecture 2B split desk verifier providing offline simulation (`--self-test`), single-terminal orchestrated Pi bench (`--mode pi-bench`), standalone synthetic TCP feeder (`--mode pi-feeder`), live ESP32 USB-CDC monitor (`--mode rover-monitor`), and offline saved-log scorecard (`--from-log`).
+* **`e220_pacer.py` (`v3.8.0`):** Base station hardware pacer daemon using Architecture 2B asynchronous ping-pong mailboxes, smart `<= 200 B` coalescing, starvation-fair constellation round robin, Stage-1-calibrated `ToA + 30/35 ms` guard pacing (`AUX` edge supervision on `201..400 B`), content-independent consolidated `Second 0` pause (`--macro-cycle-s`, default `5`), empty MSM dropper (`<= 28 B`), `48 B` V3 telemetry (`FW:vX.Y.Z`), 4-ACK synchronized 3-rate air switching (`19.2k` / `9.6k` / `4.8k`), `os.fsync` atomic state writes, plus hardware-free `--self-test` and `--dry-run` modes (`e220-pacer.env.example` + `update_e220_pacer.sh --dry-run`).
+* **`stage2_bench_verify.py` (`v1.0.4`):** One-command Architecture 2B split desk verifier providing offline simulation (`--self-test`), single-terminal orchestrated Pi bench (`--mode pi-bench`), standalone synthetic TCP feeder (`--mode pi-feeder`), live ESP32 USB-CDC monitor (`--mode rover-monitor`), and offline saved-log scorecard (`--from-log`).
 * **`bench_e220_multirate.py` (`v1.0.3`) & `set_e220_power.py` (`v1.1.0`):** Stage 1 hardware-in-the-loop multi-rate silicon characterization suite and persistent runtime TX power synchronizer (`/etc/default/e220-pacer`).
 
 ---
 
-## 8. License
+## 8. Licensing & Attribution
 
-This project is licensed under the [GNU General Public License v3.0 (GPLv3)](LICENSE).
+* **Firmware & Host Tooling (`src/`, `scripts/`):** Licensed under the [GNU General Public License v3.0 (GPLv3)](LICENSE).
+* **3D Mechanical CAD (`docs/mechanical/cad/`) & Authored Documentation (`docs/`):** Licensed under the [Creative Commons Attribution 4.0 International (CC-BY-4.0)](https://creativecommons.org/licenses/by/4.0/) license.
+* **Author Attribution:** Roland Guilmet (`rguilmet`) -- see [`CITATION.cff`](CITATION.cff).
+* **Vendor Datasheets:** Archived separately in [`Field_Instrument_Reference`](https://github.com/rguilmet/field-instrument-reference) (zero vendor PDFs stored here).

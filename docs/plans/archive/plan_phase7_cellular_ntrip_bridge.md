@@ -188,7 +188,7 @@ The base station pushes a clean stream, but public casters can inject connection
 ## 5. RTK Rover Firmware Architecture (ESP32-S3)
 
 ### 5.1 BLE NUS Server Integration & `DRAM0` Conservation
-* Implemented using the lightweight `NimBLE-Arduino` stack, which uses $<35\text{ KB}$ internal `DRAM0` SRAM and zero CPU when idle (complementing the `>150 KB` internal SRAM headroom established in `v0.7.5`–`v0.7.7`).
+* Implemented using the lightweight `NimBLE-Arduino` stack, which uses $<35\text{ KB}$ internal `DRAM0` SRAM and zero CPU when idle (complementing the `>150 KB` internal SRAM headroom established in `v0.7.5`--`v0.7.7`).
 * Advertises device name: `RTK-Rover` (UUID `6E400001-...`).
 * Provides a non-blocking circular ring-buffer (`ble_rx_ringbuf`, capacity $4,096\text{ bytes}$ allocated in Octal PSRAM via `heap_caps_malloc(..., MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT)`).
 * When the Android app writes RTCM chunks to the RX characteristic, the GATT callback copies bytes into `ble_rx_ringbuf` in $<5\,\mu\text{s}$.

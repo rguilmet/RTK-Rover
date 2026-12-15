@@ -283,10 +283,10 @@ Settings live in `/settings.json` on MicroSD with automatic internal `FFat` mirr
 
 ## 14. Bi-Directional LoRa Protocol & Base Station Integration
 
-Operates over Ebyte E220 900 MHz transparent serial (`e220_pacer.py v3.7.1` + **`v0.15.0`**):
+Operates over Ebyte E220 900 MHz transparent serial (`e220_pacer.py v3.8.0` + **`v0.15.0`**):
 * **Content-Independent Macro-Cycle & `Second 0` Uplink:** `e220_pacer.py` streams uninterrupted RTCM3 across `Seconds 1..(N-1)` (`--macro-cycle-s`, default `5 s`), enforces rate-aligned TX cutoffs (`450 / 620 / 680 ms`) in `Second 0`, receives Rover's **`48 B` V3 telemetry frame** (`0xAA 0x55`, `FW:vX.Y.Z`, ANT1/ANT2/baseline/pitch/heading/battery/RSSI/noise, `CRC16-CCITT`), and runs one Mode 0 `C0 C1 C2 C3 00 02` RSSI probe (`680..920 ms`).
 * **3-Rate Synchronized Air Switching (`4.8k / 9.6k / 19.2k`):** Tile 5 `LORA` button triggers `CMD_REQ_RADIO_SWITCH` -> 4 spaced `ACK_SWITCH` frames in `Second 1` -> Mode 3 reconfiguration at `Second 2` (with 60s failsafe rollback).
-* **Arch 2B Async Ping-Pong Mailboxes & `<= 200 B` Coalescing:** Background TCP ingress filters `CRC24Q` frames, drops `<= 28 B` empty MSMs, overwrites per-type latest-value mailboxes (`2.5 s` dynamic / `15.0 s` static TTL), prioritizes metadata (`1005/1006/1033/1230`), uses starvation-fair round robin (`1074` anchor), packs compatible small frames (`<= 200 B`), logs atomic JSON (`/run/rtk_rover_status.json`) + rolling gzip CSVs, and passes 7/7 automated checks in `scripts/stage2_bench_verify.py v1.0.3`.
+* **Arch 2B Async Ping-Pong Mailboxes & `<= 200 B` Coalescing:** Background TCP ingress filters `CRC24Q` frames, drops `<= 28 B` empty MSMs, overwrites per-type latest-value mailboxes (`2.5 s` dynamic / `15.0 s` static TTL), prioritizes metadata (`1005/1006/1033/1230`), uses starvation-fair round robin (`1074` anchor), packs compatible small frames (`<= 200 B`), logs `os.fsync`-hardened atomic JSON (`/run/rtk_rover_status.json`) + rolling gzip CSVs, deploys via `scripts/e220-pacer.env.example` + `scripts/update_e220_pacer.sh [--dry-run]`, and passes offline checks (`scripts/e220_pacer.py --self-test` & `scripts/stage2_bench_verify.py v1.0.4 --self-test`).
 
 ---
 

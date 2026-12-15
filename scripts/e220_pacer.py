@@ -72,10 +72,10 @@ except ImportError:
     _TERMIOS_ERRORS = ()
 
 
-__filename__ = "e220_pacer.py"
+__filename__ = os.path.basename(__file__)
 __app_name__ = "e220_pacer"
-__version__ = "3.7.1"
-__date__ = "2026-11-16"
+__version__ = "3.8.0"
+__date__ = "2026-12-15"
 
 # Force unbuffered output so systemd journalctl displays entries in real time
 if hasattr(sys.stdout, "reconfigure"):
@@ -1092,18 +1092,23 @@ class E220Pacer:
         """Legacy helper retained cleanly for callers expecting rate switch servicing."""
         self._service_superframe_events(buffer)
 
-    def _write_atomic_json(self, data: dict) -> None:
-        """Writes live rover telemetry atomically to RAM tmpfs (/run or /tmp) with zero SD card wear."""
-        for target_dir in ("/run", "/tmp"):
-            path = os.path.join(target_dir, "rtk_rover_status.json")
-            tmp_path = path + ".tmp"
+    def _write_atomic_json(self, data: dict, target_dir: Optional[str] = None) -> Optional[str]:
+        """Write live rover telemetry atomically via sibling temp file, fsync, and os.replace()."""
+        dirs = (target_dir,) if target_dir else ("/run", "/tmp")
+        for d in dirs:
+            path = os.path.join(d, "rtk_rover_status.json")
+            tmp_path = os.path.join(d, f".rtk_rover_status.json.tmp.{os.getpid()}")
             try:
-                with open(tmp_path, "w", encoding="utf-8") as f:
+                with open(tmp_path, "w", encoding="utf-8", newline="\n") as f:
                     json.dump(data, f, indent=2)
+                    f.write("\n")
+                    f.flush()
+                    os.fsync(f.fileno())
                 os.replace(tmp_path, path)
-                break
+                return path
             except (OSError, PermissionError):
                 continue
+        return None
 
     def _write_csv_record(self, data: dict) -> None:
         """Appends telemetry to daily CSV with rollover, gzip compression of yesterday's log, and retention pruning."""
@@ -1777,7 +1782,60 @@ def run_pipe_mode(pacer: E220Pacer) -> None:
         pacer.cleanup_hardware()
 
 
+def run_self_test() -> int:
+    """Hardware-free self-test verifying CRC24Q, CRC16, ToA, register decode, and atomic state."""
+    import tempfile
+
+    # 1. RTCM3 CRC24Q + empty MSM filter
+    payload = bytes([0x43, 0x20, 0x00, 0x01, 0x02, 0x03])
+    body = bytes([0xD3, 0x00, len(payload)]) + payload
+    crc = rtcm_crc24q(body)
+    valid_rtcm = body + bytes([(crc >> 16) & 0xFF, (crc >> 8) & 0xFF, crc & 0xFF])
+    assert rtcm_crc24q(valid_rtcm) == 0, "Valid RTCM3 frame failed CRC24Q"
+    corrupt_rtcm = bytearray(valid_rtcm)
+    corrupt_rtcm[-1] ^= 0x01
+    assert rtcm_crc24q(bytes(corrupt_rtcm)) != 0, "Corrupt RTCM3 frame passed CRC24Q"
+    assert is_empty_msm_frame(bytes(20), 1074), "Expected <=28B MSM frame to be flagged empty"
+    assert not is_empty_msm_frame(bytes(120), 1074), "Expected 120B MSM frame not to be flagged empty"
+
+    # 2. Bi-directional LoRa frame sizes + CRC16-CCITT
+    assert struct.calcsize(FMT_TELEMETRY) == 48, "FMT_TELEMETRY must be 48 bytes"
+    assert struct.calcsize(FMT_TELEMETRY_V2) == 45, "FMT_TELEMETRY_V2 must be 45 bytes"
+    assert struct.calcsize(FMT_REQ_SWITCH) == 10, "FMT_REQ_SWITCH must be 10 bytes"
+    assert struct.calcsize(FMT_ACK_SWITCH) == 11, "FMT_ACK_SWITCH must be 11 bytes"
+    sw_body = struct.pack(FMT_REQ_SWITCH, ROVER_SYNC, MSG_ID_REQ_SWITCH, 4, 0x03, 75, 1001, 0)
+    sw_crc = crc16_ccitt(sw_body[:-2])
+    sw_pkt = sw_body[:-2] + struct.pack("<H", sw_crc)
+    assert crc16_ccitt(sw_pkt[:-2]) == struct.unpack("<H", sw_pkt[-2:])[0], "CRC16 switch check failed"
+
+    # 3. Stage-1 calibrated ToA and register decode
+    p = E220Pacer(air_rate_kbps=4.8, power_dbm=30, channel=75, quiet=True, no_csv=True)
+    p.gpio_available = False
+    assert abs(p.estimate_subpacket_air_s(200) * 1000.0 - 444.0) < 0.1
+    p.air_rate_kbps = 9.6
+    assert abs(p.estimate_subpacket_air_s(200) * 1000.0 - 283.0) < 0.1
+    p.air_rate_kbps = 19.2
+    assert abs(p.estimate_subpacket_air_s(200) * 1000.0 - 189.0) < 0.1
+    reg_str = E220Pacer._decode_registers_str(bytes([0x00, 0x00, 0xE3, 0x20, 75, 0x00]))
+    assert "925.125MHz" in reg_str and "Air=4.8k" in reg_str, f"Unexpected reg decode: {reg_str}"
+
+    # 4. Atomic status JSON persistence with fsync + zero leftover temp files
+    with tempfile.TemporaryDirectory() as tmpdir:
+        sample = {"fix_name": "RTK_FIX", "base_air_rate_kbps": 4.8, "channel": 75}
+        written = p._write_atomic_json(sample, target_dir=tmpdir)
+        assert written and os.path.isfile(written), "Atomic JSON write failed"
+        with open(written, "r", encoding="utf-8") as f:
+            loaded = json.load(f)
+        assert loaded["fix_name"] == "RTK_FIX" and loaded["channel"] == 75
+        leftovers = [name for name in os.listdir(tmpdir) if ".tmp." in name]
+        assert not leftovers, f"Stale temp files remained: {leftovers}"
+
+    print("[PASS] e220_pacer.py --self-test passed (CRC24Q, CRC16, ToA, register decode, atomic state).", flush=True)
+    return 0
+
+
 def main() -> int:
+    print(f"=== {__filename__} v{__version__} ===", flush=True)
     signal.signal(signal.SIGINT, sig_handler)
     signal.signal(signal.SIGTERM, sig_handler)
 
@@ -1790,6 +1848,8 @@ def main() -> int:
     group.add_argument("--tcp-listen", metavar="PORT", type=int, help="Listen as TCP server for RTKBase stream")
     group.add_argument("--pty", metavar="SYMLINK_PATH", help="Create virtual serial port for RTKBase")
     group.add_argument("--pipe", action="store_true", help="Read directly from STDIN")
+    group.add_argument("--self-test", action="store_true", help="Run hardware-free self-test and exit")
+    group.add_argument("--dry-run", action="store_true", help="Validate CLI configuration without opening hardware")
 
     parser.add_argument("--port", default=DEFAULT_SERIAL_PORT, help="E220 hardware serial port")
     parser.add_argument("--baud", type=int, default=DEFAULT_BAUD, help="E220 hardware UART baud rate")
@@ -1822,6 +1882,9 @@ def main() -> int:
     )
 
     args = parser.parse_args()
+    if args.self_test:
+        return run_self_test()
+
     freq_mhz = 850.125 + args.channel
 
     print(
@@ -1830,6 +1893,18 @@ def main() -> int:
         f"Subpkt:{args.packet_size}B | Guard:{int(args.guard_delay * 1000)}ms | MacroCycle:{args.macro_cycle_s}s",
         flush=True,
     )
+
+    if args.dry_run:
+        baud_bits = BAUD_RATES.get(args.baud, 0b111)
+        air_bits = AIR_DATA_RATES.get(args.air_rate, 0b110)
+        pkt_bits = SUBPACKET_SIZES.get(args.packet_size, 0b00)
+        pwr_bits = POWER_LEVELS.get(args.power, 0b11)
+        reg0 = (baud_bits << 5) | air_bits
+        reg1 = (pkt_bits << 6) | 0x20 | pwr_bits
+        target_regs = bytes([0x00, 0x00, reg0, reg1, args.channel & 0xFF, 0x00])
+        print(f"[DRY-RUN] Target EEPROM: {E220Pacer._decode_registers_str(target_regs)}", flush=True)
+        print("[OK] Dry-run configuration validated; exiting without opening UART/GPIO.", flush=True)
+        return 0
 
     pacer = E220Pacer(
         port=args.port,

@@ -43,7 +43,7 @@
   "ntrip_port": 2101,
   "ntrip_mountpoint": "",
   "ntrip_user_email": "",
-  "ntrip_password": "none",
+  "ntrip_password": "",
   "line_log_max_m": 50.0,
   "line_audio_fade_m": 20.0,
   "line_arrow_green_deg": 4.0,
