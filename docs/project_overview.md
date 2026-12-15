@@ -13,7 +13,7 @@ This document serves as the master technical specification for the **RTK Rover**
 
 ## 1. Project Identity, Versioning & Documentation Rules
 * **CRITICAL RULE:** All firmware and Python tools define an explicit SemVer identifier (`v[Major].[Minor].[Patch]`) bumped at every iteration.
-* **Mandatory Per-Version Changelog & Git Sync:** Every version bump (`ROVER_FIRMWARE_VERSION` in `user_config.h` or `__version__` in Python scripts) is recorded in `CHANGELOG.md`, verified with `python scripts/check_secrets.py`, and committed + pushed to Git/GitHub (`origin/master`) so any iteration is reproducibly restorable from Git.
+* **Mandatory Per-Version Changelog & Git Sync:** Every version bump (`ROVER_FIRMWARE_VERSION` in `user_config.h` or `__version__` in Python scripts) is recorded in `CHANGELOG.md`, verified with `python scripts/check_secrets.py`, and committed + pushed to Git/GitHub (`origin/main`) so any iteration is reproducibly restorable from Git.
 * **Why:** Unique version tags let the ESP32 telemetry uplink (`FW:vX.Y.Z`), UI diagnostics header, serial logs, and Git commits map 1:1.
 * **Pure ASCII Requirement:** All user-facing UI strings, serial logs, and engineering docs strictly use 7-bit ASCII characters (`deg`, `+/-`, `->`, `<=`, `>=`) to guarantee compatibility with LVGL font glyphs and Windows/POSIX terminals.
 * **Sibling Repository Architecture & Code/Data Decoupling:** Public `RTK_Rover` contains generic firmware, drivers, kinematics, and schema-driven mathematical tools. Private land records, deed PDFs, personal surveyed coordinates, raw sensor logs, and local LAN/Wi-Fi configs reside strictly in the independent sibling repository (`RTK_Rover_Private`).

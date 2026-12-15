@@ -28,7 +28,7 @@ By participating in this project, you agree to abide by basic open-source commun
   - PSRAM: **OPI PSRAM**
   - Flash Mode: **QIO 80MHz**
   - Flash Size: **16MB (128Mb)**
-  - Partition Scheme: **16M Flash (3MB APP/9.9MB FATFS)** (or **Custom** using `custom_large_partitions.csv`)
+  - Partition Scheme: **16M Flash (3MB APP/9.9MB FATFS)** (`app3M_fat9M_16MB`)
 
 ### Arduino CLI
 For repeatable headless builds matching release CI/verification, compile from the workspace parent directory using `arduino-cli` with zero warnings enforced (`--warnings default`):

@@ -32,6 +32,9 @@ This directory houses `RTK_Rover`-specific Python and shell utilities for the RT
 | `bench_e220_multirate.py` | `v1.0.3` | [`extras/tools/e220/bench_e220_multirate.py`](https://github.com/rguilmet/field-instrument-core/blob/main/extras/tools/e220/bench_e220_multirate.py) | Stage 1 hardware-in-the-loop multi-rate ToA/guard/PER/switch suite. |
 | `test_e220_link.py` | `v1.1.0` | [`extras/tools/e220/test_e220_link.py`](https://github.com/rguilmet/field-instrument-core/blob/main/extras/tools/e220/test_e220_link.py) | Bidirectional RF link and burst throughput tester between two E220 units. |
 | `setup_um98x.py` | `v1.3.0` | [`extras/tools/um98x/setup_um98x.py`](https://github.com/rguilmet/field-instrument-core/blob/main/extras/tools/um98x/setup_um98x.py) | Unified configuration CLI for Unicore `UM980` and `UM982` receivers. |
+| `md_to_pdf.py` | `v1.0.0` | [`extras/tools/md_to_pdf.py`](https://github.com/rguilmet/field-instrument-core/blob/main/extras/tools/md_to_pdf.py) | Markdown-to-PDF exporter (`--out-dir`, `--repo-url`). |
+| `scale_images.py` | `v1.0.0` | [`extras/tools/scale_images.py`](https://github.com/rguilmet/field-instrument-core/blob/main/extras/tools/scale_images.py) | CLI documentation image optimizer (`--dir`, `--max-size`, `--threshold-mb`). |
+| `redact_dataset.py` | `v1.0.0` | [`extras/tools/redact_dataset.py`](https://github.com/rguilmet/field-instrument-core/blob/main/extras/tools/redact_dataset.py) | Shared dataset/log/JSON scrubber (`--dry-run`, `--in-place`, `--out-dir`). |
 
 ### Cadastral COGO, Deed Conversion & Waypoints
 | Script | Version | Purpose |
@@ -56,8 +59,8 @@ This directory houses `RTK_Rover`-specific Python and shell utilities for the RT
 ### Security & Git Hooks
 | Script | Version | Purpose |
 | :--- | :---: | :--- |
-| [`check_secrets.py`](check_secrets.py) | `v1.1.1` | Pre-push/pre-commit privacy & secrets scanner checking working files and Git history against generic patterns and optional `.secrets.local`. |
-| [`install_git_hooks.py`](install_git_hooks.py) | `v1.1.0` | Installs `.git/hooks/pre-push` and `.git/hooks/pre-commit` wrappers invoking `scripts/check_secrets.py`. |
+| [`check_secrets.py`](check_secrets.py) | `v1.2.0` | Pre-push/pre-commit privacy & secrets scanner checking working files and Git history against generic patterns and optional `.secrets.local`. |
+| [`install_git_hooks.py`](install_git_hooks.py) | `v1.2.0` | Installs `.git/hooks/pre-push` wrapper invoking `scripts/check_secrets.py`. |
 
 ---
 
