@@ -5,6 +5,14 @@ All notable changes to the **RTK Rover** project will be documented in this file
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.16.1] - 2026-12-26
+### Changed
+- **Standardized `LV_USE_FLOAT = 0` ([`lv_conf.h`](lv_conf.h)):** Flipped `LV_USE_FLOAT` from `1` to `0` to match `Magnetic_Field_Scanner`, `Differential_Pressure_Meter`, `Field_Instrument_Core` (`CoreSmoke_35B`), and project invariants (enabling shared LVGL `ccache` objects across all instruments).
+
+### Verified
+- `ci_compile_all.ps1 -Target All -Force -Jobs 2`: `0` warnings (`2,155,618 B` / `68%` Flash, `77,436 B` / `23%` static `DRAM0`, down `4,548 B` Flash vs. `v0.16.0`).
+- Host Python suites: `test_rover_core_math.py` (`13/13 OK` + C++17 `-Wall -Wextra -Werror`), `test_line_stakeout.py` (PASS), `test_rover_telemetry.py` (PASS).
+
 ## [v0.16.0] - 2026-12-14
 ### Added
 - **Web Portal v2 Offline SPA, `http://rtk.local/` mDNS & Dual-Layer Wi-Fi OTA (`Field_Instrument_Core >= v1.4.0`, [`RTK_Rover.ino`](RTK_Rover.ino)):**
