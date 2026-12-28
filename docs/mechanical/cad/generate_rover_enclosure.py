@@ -1,4 +1,4 @@
-"""Generate parametric 3D STEP/STL CAD models and 2D DXF drawings for RTK Rover v2.3.0.
+"""Generate parametric 3D STEP/STL CAD models and 2D DXF drawings for RTK Rover v2.3.1.
 
 Architecture:
   - Back_Chassis_Frame: Open-frame rear plate carrying ALL modules (Waveshare 3.5B,
@@ -45,7 +45,7 @@ import ezdxf
 import rover_specs as S
 
 __filename__ = os.path.basename(__file__)
-__version__ = "v2.3.0"
+__version__ = "v2.3.1"
 
 CAD_DIR = Path(__file__).resolve().parent
 STEP_DIR = CAD_DIR / "step"
@@ -1201,19 +1201,21 @@ def build_battery_pod_5000() -> tuple[cq.Workplane, cq.Workplane]:
         .cut(mortise_ch)
     )
 
-    # Skeletonize left side wall (X=[-42.0, -24.25], Y=[28.0, 156.0]) with Warren truss
-    # and upper header (X=[-24.25, +37.75], Y=[121.25, 156.0]) + TR pocket (X=[37.75, 46.0], Y=[134.25, 156.0])
-    # leaving solid 2.0 mm perimeter & inner bay walls, solid 5.75 mm inner pier, solid 2.60 mm outer mortise wall,
-    # and solid 2.0 mm mortise roof cap.
+    # Skeletonize left side wall (X=[-42.0, -24.25], Y=[28.0, 156.0]) and upper header
+    # strictly inside X=[-22.25, +32.00], Y=[121.50, 156.00] and X=[34.00, 45.40], Y=[134.25, 156.00].
+    # This preserves:
+    #  - Unbroken 2.00 mm vertical inner bulkhead X=[-24.25, -22.25] from Y=26.00..158.00
+    #  - Continuous 2.25 mm pocket roof Y=[119.25, 121.50] wrapped monolithically into
+    #    the 2.00 mm vertical pier X=[32.00, 34.00] (Y=119.25..158.00) and solid 7.75 mm
+    #    inner mortise pier X=[32.00, 39.75] (Y=121.50..134.25)
+    #  - Continuous 2.00 mm mortise roof Y=[132.25, 134.25] and 2.60 mm outer capture wall [45.40, 48.00]
     left_cav = make_rect_z(pod_xl + wall, p5_xl - wall, pod_yb + wall, pod_yt - wall, z_cradle_back - 0.5, bay_d + 1.0)
-    # Keep bottom rail solid below bay_yb (Y=[26.0, 31.0]) up to X=step_x (31.50) & [28.50, 31.0] to X=34.00
     left_cav = left_cav.intersect(env_cradle_in)
-    top_cav_l = make_rect_z(p5_xl - wall - 0.5, mort_x0 - wall, p5_yt + wall, pod_yt - wall, z_cradle_back - 0.5, bay_d + 1.0)
+    top_cav_l = make_rect_z(p5_xl, 32.00, cradle_top_y, pod_yt - wall, z_cradle_back - 0.5, bay_d + 1.0)
     top_cav_l = top_cav_l.intersect(env_cradle_in)
-    top_cav_r = make_rect_z(mort_x0 - wall - 0.5, pod_xr - wall, mort_y1 + wall, pod_yt - wall, z_cradle_back - 0.5, bay_d + 1.0)
+    top_cav_r = make_rect_z(34.00, pod_xr - 2.60, mort_y1 + wall, pod_yt - wall, z_cradle_back - 0.5, bay_d + 1.0)
     top_cav_r = top_cav_r.intersect(env_cradle_in)
 
-    # Keep 2.0 mm horizontal bridge under bay bottom-left corner so left pocket stays clean and strong
     cradle = cradle_solid.cut(left_cav).cut(top_cav_l).cut(top_cav_r)
 
     # Re-add 3 x Dia 8.6 mm M3 sleeves (TL, TR, BL)
@@ -1228,7 +1230,7 @@ def build_battery_pod_5000() -> tuple[cq.Workplane, cq.Workplane]:
         )
         cradle = cradle.union(sleeve)
 
-    # Warren-truss web struts clipped strictly to cradle_solid
+    # Warren-truss web struts clipped strictly to cradle_solid (zero floating ends!)
     web_c = None
 
     def add_web_c(st: cq.Workplane) -> None:
@@ -1237,31 +1239,37 @@ def build_battery_pod_5000() -> tuple[cq.Workplane, cq.Workplane]:
 
     lx0 = pod_xl + wall / 2.0        # -43.00
     lx1 = p5_xl - wall / 2.0         # -23.25
-    # Left side 6-bay Warren truss spanning BL -> TL + top/bottom radial ties
-    y_lo, y_hi = p_bl[1], p_tl[1]    # 42.0..142.0
-    n_bays = 6
-    ys = [y_lo + i * (y_hi - y_lo) / n_bays for i in range(n_bays + 1)]
+    roof_mid_y = 0.5 * (p5_yt + cradle_top_y)  # 120.375 (pocket roof centerline)
+    y_bl = p_bl[1]                   #  42.00
+    y_tl = p_tl[1]                   # 142.00
+
+    # Left column horizontal cross-ties at BL (42.0), pocket roof (120.375), and TL (142.0)
+    for hy in (y_bl, roof_mid_y, y_tl):
+        add_web_c(make_strut_z(lx0, hy, lx1, hy, z_cradle_back, bay_d))
+    # Corner M3 vertical ties (BL down to bottom rail, TL up to top rail)
+    add_web_c(make_strut_z(p_bl[0], pod_yb + wall / 2.0, p_bl[0], y_bl, z_cradle_back, bay_d))
+    add_web_c(make_strut_z(p_tl[0], y_tl, p_tl[0], pod_yt - wall / 2.0, z_cradle_back, bay_d))
+    # Below BL: clean X-brace
+    add_web_c(make_strut_z(lx0, pod_yb + wall, lx1, y_bl, z_cradle_back, bay_d))
+    add_web_c(make_strut_z(lx0, y_bl, lx1, pod_yb + wall, z_cradle_back, bay_d))
+    # Pocket span Y=[42.00, 120.375]: 4 uniform bays landing dead-on (-23.25, 120.375)
+    n_bays = 4
+    ys = [y_bl + i * (roof_mid_y - y_bl) / n_bays for i in range(n_bays + 1)]
     for i in range(n_bays):
         ya, yb = ys[i], ys[i + 1]
         if i % 2 == 0:
             add_web_c(make_strut_z(lx0, ya, lx1, yb, z_cradle_back, bay_d))
         else:
             add_web_c(make_strut_z(lx1, ya, lx0, yb, z_cradle_back, bay_d))
-    add_web_c(make_strut_z(lx0, S.POD_CY, lx1, S.POD_CY, z_cradle_back, bay_d))
-    # Left corner M3 radial ties (BL & TL)
-    for px, py, oy in ((p_bl[0], p_bl[1], pod_yb + wall / 2.0), (p_tl[0], p_tl[1], pod_yt - wall / 2.0)):
-        add_web_c(make_strut_z(lx0, py, lx1, py, z_cradle_back, bay_d))
-        add_web_c(make_strut_z(px, oy, px, py, z_cradle_back, bay_d))
-    # Lower-left diagonals below BL
-    add_web_c(make_strut_z(lx0, pod_yb + 3.0, lx1, y_lo, z_cradle_back, bay_d))
-    add_web_c(make_strut_z(lx0, y_lo, lx1, bay_yb + wall / 2.0, z_cradle_back, bay_d))
-    # Upper-left diagonal above TL
-    add_web_c(make_strut_z(lx0, pod_yt - 3.0, lx1, y_hi, z_cradle_back, bay_d))
+    # Transition bay between roof_mid_y (120.375) and TL (142.0)
+    add_web_c(make_strut_z(lx1, roof_mid_y, lx0, y_tl, z_cradle_back, bay_d))
+    # Above TL (142.0): diagonal terminating squarely into unbroken bulkhead X=-23.25
+    add_web_c(make_strut_z(lx0, pod_yt - 3.0, lx1, y_tl, z_cradle_back, bay_d))
 
-    # Upper header Warren truss (p5_yt+wall/2 = 120.25 .. pod_yt-wall/2 = 157.00)
-    ty0 = p5_yt + wall / 2.0         # 120.25
+    # Upper header Warren truss (X=[-23.25, +33.00], Y=[120.375, 157.00]): 3 uniform bays
+    ty0 = roof_mid_y                 # 120.375
     ty1 = pod_yt - wall / 2.0        # 157.00
-    t_xs = [-23.25, -7.75, 7.75, 23.25, 38.75]
+    t_xs = [-23.25, -4.50, 14.25, 33.00]
     for i in range(len(t_xs) - 1):
         xa, xb = t_xs[i], t_xs[i + 1]
         if i % 2 == 0:
@@ -1270,23 +1278,48 @@ def build_battery_pod_5000() -> tuple[cq.Workplane, cq.Workplane]:
             add_web_c(make_strut_z(xa, ty1, xb, ty0, z_cradle_back, bay_d))
         if i > 0:
             add_web_c(make_strut_z(xa, ty0, xa, ty1, z_cradle_back, bay_d))
-    # Tie TR boss cleanly into outer right wall, top wall, and mortise roof wall
-    add_web_c(make_strut_z(p_tr[0], p_tr[1], pod_xr - wall / 2.0, p_tr[1], z_cradle_back, bay_d))
-    add_web_c(make_strut_z(p_tr[0], p_tr[1], p_tr[0], pod_yt - wall / 2.0, z_cradle_back, bay_d))
-    add_web_c(make_strut_z(p_tr[0], p_tr[1], p_tr[0], mort_y1 + wall / 2.0, z_cradle_back, bay_d))
-    add_web_c(make_strut_z(mort_x0 - wall / 2.0, p_tr[1], p_tr[0], p_tr[1], z_cradle_back, bay_d))
+    # TR (+42.0, 142.0) cardinal ties into vertical pier (33.0), outer wall (46.7), top (157.0), & mortise roof (133.25)
+    add_web_c(make_strut_z(33.00, p_tr[1], pod_xr - 1.30, p_tr[1], z_cradle_back, bay_d))
+    add_web_c(make_strut_z(p_tr[0], mort_y1 + wall / 2.0, p_tr[0], pod_yt - wall / 2.0, z_cradle_back, bay_d))
 
     cradle = cradle.union(web_c.intersect(cradle_solid))
 
-    # Integral horizontal bottom battery support shelf (X=[-22.5, +16.0], Y=[49.50, 52.00])
-    # Supports 70% of 5000 mAh cell width; rounded R1.0 nose at X=+16.0 protects JST leads
-    shelf_y0 = p5_yb - S.BAT5_SHELF_T          # 49.50
+    # Reinforced trussed bottom battery support block + 5x5 mm knee gusset + short R1.0 stub
+    # Support block X=[-22.25, +4.00], Y=[31.00, 52.00] (14.5 mm clear left of BAT_SLOT X=[18.5, 31.5])
+    # Short 8.0 mm stub X=[+4.00, +12.00] braced by 45-deg knee gusset (22.25 mm open for JST & finger pull)
+    shelf_y0 = p5_yb - S.BAT5_SHELF_T                    # 49.50
+    pil_x1 = S.BAT5_SHELF_PILLAR_X1                      #  4.00
     shelf_rect = make_rect_z(p5_xl - 0.5, S.BAT5_SHELF_X1 - 1.0, shelf_y0, p5_yb, z_cradle_back, bay_d)
     shelf_nose = make_rounded_box(
         3.0, S.BAT5_SHELF_T, bay_d, radius=1.0,
         cx=S.BAT5_SHELF_X1 - 1.5, cy=0.5 * (shelf_y0 + p5_yb), z_min=z_cradle_back
     )
-    cradle = cradle.union(shelf_rect).union(shelf_nose)
+    shelf_pillar = make_rect_z(pil_x1 - wall, pil_x1, bay_yb - 0.5, p5_yb, z_cradle_back, bay_d)
+    shelf_gusset = (
+        cq.Workplane("XY")
+        .workplane(offset=z_cradle_back)
+        .polyline([
+            (pil_x1 - 0.2, shelf_y0 - 5.0),
+            (pil_x1 + 5.0, shelf_y0 + 0.2),
+            (pil_x1 - 0.2, shelf_y0 + 0.2),
+        ])
+        .close()
+        .extrude(bay_d)
+    )
+    shelf_clip = make_rect_z(p5_xl - 0.5, pil_x1, bay_yb - 0.5, p5_yb, z_cradle_back, bay_d)
+    shelf_xbrace = (
+        make_strut_z(p5_xl - 1.0, bay_yb - 1.0, pil_x1 - wall / 2.0, 0.5 * (shelf_y0 + p5_yb), z_cradle_back, bay_d)
+        .union(make_strut_z(p5_xl - 1.0, 0.5 * (shelf_y0 + p5_yb), pil_x1 - wall / 2.0, bay_yb - 1.0, z_cradle_back, bay_d))
+        .intersect(shelf_clip)
+    )
+    cradle = (
+        cradle
+        .union(shelf_rect)
+        .union(shelf_nose)
+        .union(shelf_pillar)
+        .union(shelf_gusset)
+        .union(shelf_xbrace)
+    )
 
     # 3 x M3 pass-through bores (Dia 3.40 mm) at TL, TR, BL
     for px, py in (p_bl, p_tl, p_tr):
@@ -2055,7 +2088,9 @@ def export_2d_dxf(path: Path) -> None:
         (px_off + S.BAT5_POCKET_X0, S.BAT5_POCKET_Y1),
     ], close=True, dxfattribs={"layer": "POD_B2_5000"})
     msp.add_lwpolyline([
-        (px_off + S.BAT5_POCKET_X0, S.BAT5_POCKET_Y0 - S.BAT5_SHELF_T),
+        (px_off + S.BAT5_POCKET_X0, 31.00),
+        (px_off + S.BAT5_SHELF_PILLAR_X1, 31.00),
+        (px_off + S.BAT5_SHELF_PILLAR_X1, S.BAT5_POCKET_Y0 - S.BAT5_SHELF_T),
         (px_off + S.BAT5_SHELF_X1, S.BAT5_POCKET_Y0 - S.BAT5_SHELF_T),
         (px_off + S.BAT5_SHELF_X1, S.BAT5_POCKET_Y0),
         (px_off + S.BAT5_POCKET_X0, S.BAT5_POCKET_Y0),

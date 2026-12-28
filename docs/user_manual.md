@@ -4,7 +4,7 @@
 **Firmware Version:** `v0.15.0` (`Field_Instrument_Core >= v1.3.1`)  
 **Companion App:** `RTK-Rover-Mobile v0.5.23` (`FICP v1.0.0`, Plan 3 Offline Mode Complete)  
 **Last Updated:** December 13, 2026  
-**Hardware Platform:** Waveshare ESP32-S3-Touch-LCD-3.5B, Holybro H-RTK Unicore UM982, Ebyte E220-900T30S, DFRobot SEN0696 10-DOF Beam IMU (`CAD v2.3.0`)  
+**Hardware Platform:** Waveshare ESP32-S3-Touch-LCD-3.5B, Holybro H-RTK Unicore UM982, Ebyte E220-900T30S, DFRobot SEN0696 10-DOF Beam IMU (`CAD v2.3.1`)  
 
 ---
 

@@ -1,6 +1,12 @@
-"""Shared parametric mechanical dimensions for the RTK Rover v2.3.0 enclosure.
+"""Shared parametric mechanical dimensions for the RTK Rover v2.3.1 enclosure.
 
-Architecture (v2.3.0 - Side-Access 5000 mAh Battery Cradle + 1-Screw Door):
+Architecture (v2.3.1 - Battery_Cradle_5000 Structural & Truss Reinforcement):
+- v2.3.1: Fixed 4 structural/truss defects in Battery_Cradle_5000: braced
+  battery support shelf (trussed pillar X=[-22.25,+4.00] + 5x5 mm knee gusset
+  + short R1.0 stub to +12.00), unbroken vertical inner bulkhead X=[-24.25,-22.25]
+  (Y=26..158) eliminating the floating strut above TL, aligned 4-bay/3-bay
+  trusses eliminating the TL corner pinch, and solid wrapped inner mortise pier
+  (X=[32.00, 39.75]) tied continuously into the pocket roof and TR boss.
 - v2.3.0: Replaced Battery_Adapter_5000 with a dedicated 2-piece side-access
   5000 mAh housing (Battery_Cradle_5000 3-screw cradle + Battery_Door_5000
   1-screw interlocking right-side door sliding straight -Y 10.50 mm to unlock),
@@ -72,7 +78,7 @@ Coordinate convention (looking at the front touchscreen in portrait, USB-C down)
 import os
 
 __filename__ = os.path.basename(__file__)
-__version__ = "v2.3.0"
+__version__ = "v2.3.1"
 
 # ==============================================================================
 # Overall Main Electronics Body (PETG on Snapmaker 2.0, 100% Support-Free)
@@ -372,7 +378,8 @@ BAT5_DOOR_X_IN = 34.25      # +0.75 mm right of cell (+33.50); matches POD_CX + 
 BAT5_POCKET_Y0 = 52.00      # -0.50 mm below cell body (52.50); leaves 19 mm inline connector bay
 BAT5_POCKET_Y1 = 119.25     # +0.75 mm above cell body (118.50)
 BAT5_SHELF_T = 2.50         # Bottom support shelf thickness (Y=[49.50, 52.00])
-BAT5_SHELF_X1 = 16.00       # Supports 70% of cell width; leaves X=[+16.00, +34.25] open for JST & finger hook
+BAT5_SHELF_PILLAR_X1 = 4.00 # Braced trussed support block X=[-22.25, +4.00], Y=[31.00, 52.00] (14.5 mm clear of BAT_SLOT)
+BAT5_SHELF_X1 = 12.00       # Short 8.0 mm stub past pillar w/ 5x5 mm knee gusset & R1.0 tip (22.25 mm open for JST/finger pull)
 BAT5_DOOR_Z_CLEAR = 0.15    # Per-side Z clearance -> door thick=12.50 mm (Z=[-40.65, -28.15]) vs cradle 12.80 mm
 BAT5_DOOR_XY_CLEAR = 0.25   # Uniform PETG slip clearance across all mating seams
 BAT5_DOOR_TOP_Y = 121.25    # Door main body top; cradle upper block starts at 121.50

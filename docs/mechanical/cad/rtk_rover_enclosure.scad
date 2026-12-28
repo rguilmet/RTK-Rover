@@ -1,6 +1,6 @@
 // =============================================================================
-// RTK Rover Option A Enclosure v2.3.0 (PETG Support-Free, Snapmaker 2)
-// Parametric OpenSCAD 2026.11.26 mirror of rover_specs.py v2.3.0
+// RTK Rover Option A Enclosure v2.3.1 (PETG Support-Free, Snapmaker 2)
+// Parametric OpenSCAD 2026.11.26 mirror of rover_specs.py v2.3.1
 // Coordinate origin: X = centered [-60..+60], Y = [0..180], Z = 0 front glass
 // Units: millimeters (mm)
 // =============================================================================
@@ -177,7 +177,7 @@ POD_CAPTURE_X1 = -12.0; POD_CAPTURE_Y1 = 38.75;
 BAT5_CELL_Y0 = 52.50;
 BAT5_POCKET_X0 = -22.25; BAT5_DOOR_X_IN = 34.25;
 BAT5_POCKET_Y0 = 52.00;  BAT5_POCKET_Y1 = 119.25;
-BAT5_SHELF_T = 2.50;     BAT5_SHELF_X1 = 16.00;
+BAT5_SHELF_T = 2.50;     BAT5_SHELF_PILLAR_X1 = 4.00; BAT5_SHELF_X1 = 12.00;
 BAT5_DOOR_Z_CLEAR = 0.15; BAT5_DOOR_XY_CLEAR = 0.25;
 BAT5_DOOR_TOP_Y = 121.25;
 BAT5_TONGUE_X0 = 40.00;  BAT5_TONGUE_X1 = 45.15; BAT5_TONGUE_Y1 = 131.75;
@@ -688,10 +688,12 @@ module battery_cradle_5000() {
     m_ch = 0.40;
     p_bl = POD_M3_POINTS[0]; p_tl = POD_M3_POINTS[2]; p_tr = POD_M3_POINTS[3];
     lx0 = pod_xl + wall/2; lx1 = p5_xl - wall/2;
-    y_lo = p_bl[1]; y_hi = p_tl[1]; n_bays = 6;
-    ty0 = p5_yt + wall/2; ty1 = pod_yt - wall/2;
-    t_xs = [-23.25, -7.75, 7.75, 23.25, 38.75];
+    roof_mid_y = 0.5*(p5_yt + cradle_top_y);
+    y_bl = p_bl[1]; y_tl = p_tl[1]; n_bays = 4;
+    ty0 = roof_mid_y; ty1 = pod_yt - wall/2;
+    t_xs = [-23.25, -4.50, 14.25, 33.00];
     shelf_y0 = p5_yb - BAT5_SHELF_T;
+    pil_x1 = BAT5_SHELF_PILLAR_X1;
 
     module cradle_solid_5000() {
         difference() {
@@ -720,8 +722,8 @@ module battery_cradle_5000() {
                           max(1.5, POD_OUTER_R - wall), POD_CX, POD_CY, z_back - 0.5);
                     union() {
                         rect_z(pod_xl + wall, p5_xl - wall, pod_yb + wall, pod_yt - wall, z_back - 0.5, bay_d + 1.0);
-                        rect_z(p5_xl - wall - 0.5, mort_x0 - wall, p5_yt + wall, pod_yt - wall, z_back - 0.5, bay_d + 1.0);
-                        rect_z(mort_x0 - wall - 0.5, pod_xr - wall, mort_y1 + wall, pod_yt - wall, z_back - 0.5, bay_d + 1.0);
+                        rect_z(p5_xl, 32.00, cradle_top_y, pod_yt - wall, z_back - 0.5, bay_d + 1.0);
+                        rect_z(34.00, pod_xr - 2.60, mort_y1 + wall, pod_yt - wall, z_back - 0.5, bay_d + 1.0);
                     }
                 }
             }
@@ -730,35 +732,47 @@ module battery_cradle_5000() {
             intersection() {
                 cradle_solid_5000();
                 translate([0, 0, z_back]) linear_extrude(height=bay_d) union() {
+                    for (hy = [y_bl, roof_mid_y, y_tl])
+                        strut2d(lx0, hy, lx1, hy, web_t);
+                    strut2d(p_bl[0], pod_yb + wall/2, p_bl[0], y_bl, web_t);
+                    strut2d(p_tl[0], y_tl, p_tl[0], pod_yt - wall/2, web_t);
+                    strut2d(lx0, pod_yb + wall, lx1, y_bl, web_t);
+                    strut2d(lx0, y_bl, lx1, pod_yb + wall, web_t);
                     for (i = [0 : n_bays - 1]) {
-                        ya = y_lo + i*(y_hi - y_lo)/n_bays;
-                        yb = y_lo + (i+1)*(y_hi - y_lo)/n_bays;
+                        ya = y_bl + i*(roof_mid_y - y_bl)/n_bays;
+                        yb = y_bl + (i+1)*(roof_mid_y - y_bl)/n_bays;
                         if (i % 2 == 0) strut2d(lx0, ya, lx1, yb, web_t);
                         else strut2d(lx1, ya, lx0, yb, web_t);
                     }
-                    strut2d(lx0, POD_CY, lx1, POD_CY, web_t);
-                    strut2d(lx0, p_bl[1], lx1, p_bl[1], web_t);
-                    strut2d(p_bl[0], pod_yb + wall/2, p_bl[0], p_bl[1], web_t);
-                    strut2d(lx0, p_tl[1], lx1, p_tl[1], web_t);
-                    strut2d(p_tl[0], pod_yt - wall/2, p_tl[0], p_tl[1], web_t);
-                    strut2d(lx0, pod_yb + 3.0, lx1, y_lo, web_t);
-                    strut2d(lx0, y_lo, lx1, bay_yb + wall/2, web_t);
-                    strut2d(lx0, pod_yt - 3.0, lx1, y_hi, web_t);
+                    strut2d(lx1, roof_mid_y, lx0, y_tl, web_t);
+                    strut2d(lx0, pod_yt - 3.0, lx1, y_tl, web_t);
                     for (i = [0 : len(t_xs) - 2]) {
                         xa = t_xs[i]; xb = t_xs[i + 1];
                         if (i % 2 == 0) strut2d(xa, ty0, xb, ty1, web_t);
                         else strut2d(xa, ty1, xb, ty0, web_t);
                         if (i > 0) strut2d(xa, ty0, xa, ty1, web_t);
                     }
-                    strut2d(p_tr[0], p_tr[1], pod_xr - wall/2, p_tr[1], web_t);
-                    strut2d(p_tr[0], p_tr[1], p_tr[0], pod_yt - wall/2, web_t);
-                    strut2d(p_tr[0], p_tr[1], p_tr[0], mort_y1 + wall/2, web_t);
-                    strut2d(mort_x0 - wall/2, p_tr[1], p_tr[0], p_tr[1], web_t);
+                    strut2d(33.00, p_tr[1], pod_xr - 1.30, p_tr[1], web_t);
+                    strut2d(p_tr[0], mort_y1 + wall/2, p_tr[0], pod_yt - wall/2, web_t);
                 }
             }
-            // Integral bottom battery support shelf with rounded R1.0 right nose
+            // Reinforced trussed bottom battery support block + 5x5 mm knee gusset + short R1.0 stub
             rect_z(p5_xl - 0.5, BAT5_SHELF_X1 - 1.0, shelf_y0, p5_yb, z_back, bay_d);
             rrect(3.0, BAT5_SHELF_T, bay_d, 1.0, BAT5_SHELF_X1 - 1.5, 0.5*(shelf_y0 + p5_yb), z_back);
+            rect_z(pil_x1 - wall, pil_x1, bay_yb - 0.5, p5_yb, z_back, bay_d);
+            translate([0, 0, z_back]) linear_extrude(height=bay_d)
+                polygon([
+                    [pil_x1 - 0.2, shelf_y0 - 5.0],
+                    [pil_x1 + 5.0, shelf_y0 + 0.2],
+                    [pil_x1 - 0.2, shelf_y0 + 0.2]
+                ]);
+            intersection() {
+                rect_z(p5_xl - 0.5, pil_x1, bay_yb - 0.5, p5_yb, z_back, bay_d);
+                translate([0, 0, z_back]) linear_extrude(height=bay_d) union() {
+                    strut2d(p5_xl - 1.0, bay_yb - 1.0, pil_x1 - wall/2, 0.5*(shelf_y0 + p5_yb), web_t);
+                    strut2d(p5_xl - 1.0, 0.5*(shelf_y0 + p5_yb), pil_x1 - wall/2, bay_yb - 1.0, web_t);
+                }
+            }
         }
         for (p = [p_bl, p_tl, p_tr])
             translate([p[0], p[1], z_back - 1.5]) cylinder(d=HOLE_CLEAR_M3, h=bay_d + 3.0);

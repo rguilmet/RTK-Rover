@@ -5,6 +5,19 @@ All notable changes to the **RTK Rover** project will be documented in this file
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [docs/mechanical/cad v2.3.1] - 2026-12-28
+### Fixed
+- **`Battery_Cradle_5000` Structural & Truss Reinforcement ([`rover_specs.py`](docs/mechanical/cad/rover_specs.py) `v2.3.1`, [`generate_rover_enclosure.py`](docs/mechanical/cad/generate_rover_enclosure.py) `v2.3.1`, [`rtk_rover_enclosure.scad`](docs/mechanical/cad/rtk_rover_enclosure.scad) `v2.3.1`, [`Battery_Cradle_5000.step`](docs/mechanical/cad/step/Battery_Cradle_5000.step), [`bat_cradle_5000_print.stl`](docs/mechanical/cad/stl/bat_cradle_5000_print.stl), [`cad/README.md`](docs/mechanical/cad/README.md), [`printing_and_bom_guide.md`](docs/mechanical/printing_and_bom_guide.md)):**
+  - **Braced Battery Support Shelf:** Replaced the cantilevered shelf with an X-braced trussed support block (`X = [-22.25, +4.00]`, `Y = [31.00, 52.00]`, `14.5 mm` clear left of `BAT_SLOT`) plus a `5 x 5 mm` `45-deg` underside knee gusset supporting a short `8.0 mm` `R1.0` stub (`X = +4.00..+12.00`, leaving `22.25 mm` open for JST leads & finger pull).
+  - **Solid Wrapped Top Mortise Pier:** Pulled upper-header cavities back to `X = 32.00` (`top_cav_l`) and `X = 34.00` (`top_cav_r`), wrapping the `2.25 mm` pocket roof monolithically into a continuous `2.00 mm` vertical pier (`X = [32.00, 34.00]`, `Y = 119.25..158.00`), solid `7.75 mm` inner mortise pier (`X = [32.00, 39.75]`), `2.00 mm` mortise roof (`Y = [132.25, 134.25]`), and `2.60 mm` outer capture wall tied to `TR`.
+  - **Unbroken Inner Bulkhead & Aligned Trusses (`TL` Corner):** Stopped `top_cav_l` at `X = -22.25` to keep an unbroken `2.00 mm` vertical inner bulkhead (`X = [-24.25, -22.25]`, `Y = 26..158`), eliminating the floating diagonal above `TL`; aligned left-column `4`-bay (`Y = 42.0..120.375`) and upper-header `3`-bay (`X = -23.25..33.00`) Warren trusses cleanly onto solid nodes (`Battery_Cradle_5000`: `32.06 cm^3`; combined `5000 mAh` housing `42.30 cm^3`, still `3.74 cm^3` lighter than `v2.2.7`).
+  - Zero changes to `Battery_Door_5000.step`, `Back_Chassis_Frame.step`, `Pole_Lid.step`, `Battery_Cradle.step` (`10000 mAh`), `Top_Cover.step`, or any other part.
+
+### Verified
+- CadQuery `v2.3.1`: `10/10` manifold checks, `101/101` `0.0000 mm^3` rest & kinematic slide-out checks, and `217/217` zero-overhang support-free face checks (`Battery_Cradle_5000`: `149`, `Battery_Door_5000`: `68`).
+- OpenSCAD `Manifold --hardwarnings`: `cradle5`, `cradle5_print`, `door5`, and `door5_print` all exited `0` (`Status: NoError`).
+- High-contrast standalone orthographic close-ups verified all `4` reinforced zones cleanly.
+
 ## [docs/mechanical/cad v2.3.0] - 2026-12-28
 ### Added & Changed
 - **2-Piece Side-Access `5000 mAh` Battery Housing (`3`-Screw Cradle + `1`-Screw Interlocking Door, [`rover_specs.py`](docs/mechanical/cad/rover_specs.py) `v2.3.0`, [`generate_rover_enclosure.py`](docs/mechanical/cad/generate_rover_enclosure.py) `v2.3.0`, [`rtk_rover_enclosure.scad`](docs/mechanical/cad/rtk_rover_enclosure.scad) `v2.3.0`, [`cad/README.md`](docs/mechanical/cad/README.md), [`printing_and_bom_guide.md`](docs/mechanical/printing_and_bom_guide.md)):**
