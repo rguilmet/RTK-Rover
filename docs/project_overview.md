@@ -4,7 +4,7 @@
 **Last Updated:** December 14, 2026  
 **Firmware Target:** `v0.16.0` (`Field_Instrument_Core >= v1.4.0`; `RTK-Rover-Mobile v0.5.23`; standalone snapshot at Git tag `v0.10.10`)  
 **Python Ecosystem Target:** `e220_pacer.py v3.7.1` | `stage2_bench_verify.py v1.0.3` | `cogo_solver.py v1.2.0` | `fic_debug_cli.py v1.0.0`  
-**Mechanical CAD Baseline:** `v2.3.1`  
+**Mechanical CAD Baseline:** `v2.3.2`  
 **License:** GNU General Public License v3.0 (`GPLv3`)  
 
 This document serves as the master technical specification for the **RTK Rover** project. It details the mechanical enclosure, dual-antenna lever-arm kinematics, electrical pinouts, FreeRTOS + LVGL 9 firmware architecture, operational modes, and companion Python scripts.
@@ -24,7 +24,7 @@ This document serves as the master technical specification for the **RTK Rover**
 1. **Display & Main Processing Unit:** **Waveshare ESP32-S3-Touch-LCD-3.5B**
    * `320x480` Portrait IPS QSPI Display (`AXS15231B` controller + Capacitive Touch `0x3B`).
    * Integrated `AXP2101` PMIC (`0x34`), `TCA9554` IO Expander (`0x20`), `PCF85063` RTC (`0x51`), `QMI8658` 6-axis IMU (`0x6B`), `ES8311` Audio Codec (`0x18`), and MicroSD slot.
-   * Housed in the support-free Option A PETG enclosure (**[`CAD v2.3.1`](mechanical/cad/README.md)**, `120.0 x 180.0 x 28.0 mm`) with `Back_Chassis_Frame`, lift-off `Top_Cover`, Option B2 `10,000 mAh` rear pole battery pod & dedicated `2`-piece side-access `5,000 mAh` housing (`3`-screw cradle + `1`-screw interlocking slide-out door), `37.5 deg` open-truss `Pole_Tilt_Wedge_37_5`, downward-D `GX-12` bulkhead, left-wall `3.5 mm` jack L-tab, and slot-in `Slim_Sun_Shield`.
+   * Housed in the support-free Option A PETG enclosure (**[`CAD v2.3.2`](mechanical/cad/README.md)**, `120.0 x 180.0 x 28.0 mm`) with `Back_Chassis_Frame`, lift-off `Top_Cover`, Option B2 `10,000 mAh` rear pole battery pod & dedicated `2`-piece side-access `5,000 mAh` housing (`3`-screw cradle + `1`-screw interlocking slide-out door), `37.5 deg` open-truss `Pole_Tilt_Wedge_37_5`, downward-D `GX-12` bulkhead, left-wall `3.5 mm` jack L-tab, and slot-in `Slim_Sun_Shield`.
 2. **RTK GNSS Receiver:** **Holybro H-RTK Unicore UM982** (Dual-Antenna Multi-Band RTK GNSS)
    * Mounted on the survey pole T-bar with Master (Position) and Slave (Heading) antennas separated by `0.555 m` (`55.5 cm`, configurable via `antenna_spacing_m` in `settings.json`).
    * The survey pole centerline sits at the **exact midpoint** (`27.75 cm`) between Master and Slave antennas, at height `antenna_height_m` (default `1.800 m`) above the ground tip.

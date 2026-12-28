@@ -1,4 +1,4 @@
-"""Generate parametric 3D STEP/STL CAD models and 2D DXF drawings for RTK Rover v2.3.1.
+"""Generate parametric 3D STEP/STL CAD models and 2D DXF drawings for RTK Rover v2.3.2.
 
 Architecture:
   - Back_Chassis_Frame: Open-frame rear plate carrying ALL modules (Waveshare 3.5B,
@@ -45,7 +45,7 @@ import ezdxf
 import rover_specs as S
 
 __filename__ = os.path.basename(__file__)
-__version__ = "v2.3.1"
+__version__ = "v2.3.2"
 
 CAD_DIR = Path(__file__).resolve().parent
 STEP_DIR = CAD_DIR / "step"
@@ -1230,59 +1230,54 @@ def build_battery_pod_5000() -> tuple[cq.Workplane, cq.Workplane]:
         )
         cradle = cradle.union(sleeve)
 
-    # Warren-truss web struts clipped strictly to cradle_solid (zero floating ends!)
-    web_c = None
-
-    def add_web_c(st: cq.Workplane) -> None:
-        nonlocal web_c
-        web_c = st if web_c is None else web_c.union(st)
-
+    # Symmetric zone-clipped Warren-truss web (zero floating ends, zero corner nibs!)
     lx0 = pod_xl + wall / 2.0        # -43.00
     lx1 = p5_xl - wall / 2.0         # -23.25
     roof_mid_y = 0.5 * (p5_yt + cradle_top_y)  # 120.375 (pocket roof centerline)
     y_bl = p_bl[1]                   #  42.00
     y_tl = p_tl[1]                   # 142.00
 
-    # Left column horizontal cross-ties at BL (42.0), pocket roof (120.375), and TL (142.0)
-    for hy in (y_bl, roof_mid_y, y_tl):
-        add_web_c(make_strut_z(lx0, hy, lx1, hy, z_cradle_back, bay_d))
-    # Corner M3 vertical ties (BL down to bottom rail, TL up to top rail)
-    add_web_c(make_strut_z(p_bl[0], pod_yb + wall / 2.0, p_bl[0], y_bl, z_cradle_back, bay_d))
-    add_web_c(make_strut_z(p_tl[0], y_tl, p_tl[0], pod_yt - wall / 2.0, z_cradle_back, bay_d))
-    # Below BL: clean X-brace
-    add_web_c(make_strut_z(lx0, pod_yb + wall, lx1, y_bl, z_cradle_back, bay_d))
-    add_web_c(make_strut_z(lx0, y_bl, lx1, pod_yb + wall, z_cradle_back, bay_d))
-    # Pocket span Y=[42.00, 120.375]: 4 uniform bays landing dead-on (-23.25, 120.375)
-    n_bays = 4
-    ys = [y_bl + i * (roof_mid_y - y_bl) / n_bays for i in range(n_bays + 1)]
-    for i in range(n_bays):
+    # Zone 1: Left column (X=[-44.00, -22.25]), 100% mirror-symmetric around Y=92.00
+    # Simplified identical '+' cardinal bracing on BL & TL (matching TR!)
+    web_left = (
+        make_strut_z(lx0, y_bl, lx1, y_bl, z_cradle_back, bay_d)
+        .union(make_strut_z(p_bl[0], pod_yb + wall / 2.0, p_bl[0], y_bl, z_cradle_back, bay_d))
+        .union(make_strut_z(lx0, y_tl, lx1, y_tl, z_cradle_back, bay_d))
+        .union(make_strut_z(p_tl[0], y_tl, p_tl[0], pod_yt - wall / 2.0, z_cradle_back, bay_d))
+    )
+    # 6-bay mirrored Warren zigzag spanning BL (42.0) to TL (142.0), apex at center Y=92.0
+    ys = [y_bl + i * (y_tl - y_bl) / 6.0 for i in range(7)]
+    for i in range(6):
         ya, yb = ys[i], ys[i + 1]
         if i % 2 == 0:
-            add_web_c(make_strut_z(lx0, ya, lx1, yb, z_cradle_back, bay_d))
+            st = make_strut_z(lx0, ya, lx1, yb, z_cradle_back, bay_d)
         else:
-            add_web_c(make_strut_z(lx1, ya, lx0, yb, z_cradle_back, bay_d))
-    # Transition bay between roof_mid_y (120.375) and TL (142.0)
-    add_web_c(make_strut_z(lx1, roof_mid_y, lx0, y_tl, z_cradle_back, bay_d))
-    # Above TL (142.0): diagonal terminating squarely into unbroken bulkhead X=-23.25
-    add_web_c(make_strut_z(lx0, pod_yt - 3.0, lx1, y_tl, z_cradle_back, bay_d))
+            st = make_strut_z(lx1, ya, lx0, yb, z_cradle_back, bay_d)
+        web_left = web_left.union(st)
+    left_zone_clip = make_rect_z(pod_xl, p5_xl, pod_yb, pod_yt, z_cradle_back, bay_d)
+    web_left = web_left.intersect(left_zone_clip).intersect(cradle_solid)
 
-    # Upper header Warren truss (X=[-23.25, +33.00], Y=[120.375, 157.00]): 3 uniform bays
+    # Zone 2: Upper header (X=[-24.25, +34.00]), pure 4-bay symmetric M-truss (/ \ / \) around X=+4.875
     ty0 = roof_mid_y                 # 120.375
     ty1 = pod_yt - wall / 2.0        # 157.00
-    t_xs = [-23.25, -4.50, 14.25, 33.00]
-    for i in range(len(t_xs) - 1):
-        xa, xb = t_xs[i], t_xs[i + 1]
-        if i % 2 == 0:
-            add_web_c(make_strut_z(xa, ty0, xb, ty1, z_cradle_back, bay_d))
-        else:
-            add_web_c(make_strut_z(xa, ty1, xb, ty0, z_cradle_back, bay_d))
-        if i > 0:
-            add_web_c(make_strut_z(xa, ty0, xa, ty1, z_cradle_back, bay_d))
-    # TR (+42.0, 142.0) cardinal ties into vertical pier (33.0), outer wall (46.7), top (157.0), & mortise roof (133.25)
-    add_web_c(make_strut_z(33.00, p_tr[1], pod_xr - 1.30, p_tr[1], z_cradle_back, bay_d))
-    add_web_c(make_strut_z(p_tr[0], mort_y1 + wall / 2.0, p_tr[0], pod_yt - wall / 2.0, z_cradle_back, bay_d))
+    t_xs = [-23.25, -9.1875, 4.875, 18.9375, 33.00]
+    web_top = (
+        make_strut_z(t_xs[0], ty0, t_xs[1], ty1, z_cradle_back, bay_d)
+        .union(make_strut_z(t_xs[1], ty1, t_xs[2], ty0, z_cradle_back, bay_d))
+        .union(make_strut_z(t_xs[2], ty0, t_xs[3], ty1, z_cradle_back, bay_d))
+        .union(make_strut_z(t_xs[3], ty1, t_xs[4], ty0, z_cradle_back, bay_d))
+    )
+    top_zone_clip = make_rect_z(p5_xl - wall, 34.00, p5_yt, pod_yt, z_cradle_back, bay_d)
+    web_top = web_top.intersect(top_zone_clip).intersect(cradle_solid)
 
-    cradle = cradle.union(web_c.intersect(cradle_solid))
+    # Zone 3: TR (+42.0, 142.0) clean '+' cardinal bracing (matching TL & BL!)
+    web_tr = (
+        make_strut_z(33.00, p_tr[1], pod_xr - 1.30, p_tr[1], z_cradle_back, bay_d)
+        .union(make_strut_z(p_tr[0], mort_y1 + wall / 2.0, p_tr[0], pod_yt - wall / 2.0, z_cradle_back, bay_d))
+        .intersect(cradle_solid)
+    )
+
+    cradle = cradle.union(web_left).union(web_top).union(web_tr)
 
     # Reinforced trussed bottom battery support block + 5x5 mm knee gusset + short R1.0 stub
     # Support block X=[-22.25, +4.00], Y=[31.00, 52.00] (14.5 mm clear left of BAT_SLOT X=[18.5, 31.5])

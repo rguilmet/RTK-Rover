@@ -1,6 +1,11 @@
-"""Shared parametric mechanical dimensions for the RTK Rover v2.3.1 enclosure.
+"""Shared parametric mechanical dimensions for the RTK Rover v2.3.2 enclosure.
 
-Architecture (v2.3.1 - Battery_Cradle_5000 Structural & Truss Reinforcement):
+Architecture (v2.3.2 - Symmetric Battery_Cradle_5000 Warren Truss & 3-Boss Bracing):
+- v2.3.2: Symmetrized Battery_Cradle_5000 truss web into 3 zone-clipped regions:
+  left column 100% mirror-symmetric around Y=92.0 (6-bay mirrored Warren zigzag
+  between BL/TL, removed redundant Y=120.375 bar & extra corner diagonals),
+  upper header 100% mirror-symmetric around X=+4.875 (pure 4-bay M-truss), and
+  identical clean '+' cardinal bracing on all 3 M3 bosses (BL, TL, TR).
 - v2.3.1: Fixed 4 structural/truss defects in Battery_Cradle_5000: braced
   battery support shelf (trussed pillar X=[-22.25,+4.00] + 5x5 mm knee gusset
   + short R1.0 stub to +12.00), unbroken vertical inner bulkhead X=[-24.25,-22.25]
@@ -78,7 +83,7 @@ Coordinate convention (looking at the front touchscreen in portrait, USB-C down)
 import os
 
 __filename__ = os.path.basename(__file__)
-__version__ = "v2.3.1"
+__version__ = "v2.3.2"
 
 # ==============================================================================
 # Overall Main Electronics Body (PETG on Snapmaker 2.0, 100% Support-Free)

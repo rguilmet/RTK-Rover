@@ -1,6 +1,6 @@
 // =============================================================================
-// RTK Rover Option A Enclosure v2.3.1 (PETG Support-Free, Snapmaker 2)
-// Parametric OpenSCAD 2026.11.26 mirror of rover_specs.py v2.3.1
+// RTK Rover Option A Enclosure v2.3.2 (PETG Support-Free, Snapmaker 2)
+// Parametric OpenSCAD 2026.11.26 mirror of rover_specs.py v2.3.2
 // Coordinate origin: X = centered [-60..+60], Y = [0..180], Z = 0 front glass
 // Units: millimeters (mm)
 // =============================================================================
@@ -689,9 +689,9 @@ module battery_cradle_5000() {
     p_bl = POD_M3_POINTS[0]; p_tl = POD_M3_POINTS[2]; p_tr = POD_M3_POINTS[3];
     lx0 = pod_xl + wall/2; lx1 = p5_xl - wall/2;
     roof_mid_y = 0.5*(p5_yt + cradle_top_y);
-    y_bl = p_bl[1]; y_tl = p_tl[1]; n_bays = 4;
+    y_bl = p_bl[1]; y_tl = p_tl[1];
     ty0 = roof_mid_y; ty1 = pod_yt - wall/2;
-    t_xs = [-23.25, -4.50, 14.25, 33.00];
+    t_xs = [-23.25, -9.1875, 4.875, 18.9375, 33.00];
     shelf_y0 = p5_yb - BAT5_SHELF_T;
     pil_x1 = BAT5_SHELF_PILLAR_X1;
 
@@ -729,29 +729,38 @@ module battery_cradle_5000() {
             }
             for (p = [p_bl, p_tl, p_tr])
                 translate([p[0], p[1], z_back]) cylinder(d=POD_M3_SLEEVE_OD, h=bay_d);
+            // Zone 1: Left column (100% mirror-symmetric around Y=92.0, clean '+' ties on BL & TL)
             intersection() {
                 cradle_solid_5000();
+                rect_z(pod_xl, p5_xl, pod_yb, pod_yt, z_back, bay_d);
                 translate([0, 0, z_back]) linear_extrude(height=bay_d) union() {
-                    for (hy = [y_bl, roof_mid_y, y_tl])
-                        strut2d(lx0, hy, lx1, hy, web_t);
+                    strut2d(lx0, y_bl, lx1, y_bl, web_t);
                     strut2d(p_bl[0], pod_yb + wall/2, p_bl[0], y_bl, web_t);
+                    strut2d(lx0, y_tl, lx1, y_tl, web_t);
                     strut2d(p_tl[0], y_tl, p_tl[0], pod_yt - wall/2, web_t);
-                    strut2d(lx0, pod_yb + wall, lx1, y_bl, web_t);
-                    strut2d(lx0, y_bl, lx1, pod_yb + wall, web_t);
-                    for (i = [0 : n_bays - 1]) {
-                        ya = y_bl + i*(roof_mid_y - y_bl)/n_bays;
-                        yb = y_bl + (i+1)*(roof_mid_y - y_bl)/n_bays;
+                    for (i = [0 : 5]) {
+                        ya = y_bl + i*(y_tl - y_bl)/6;
+                        yb = y_bl + (i+1)*(y_tl - y_bl)/6;
                         if (i % 2 == 0) strut2d(lx0, ya, lx1, yb, web_t);
                         else strut2d(lx1, ya, lx0, yb, web_t);
                     }
-                    strut2d(lx1, roof_mid_y, lx0, y_tl, web_t);
-                    strut2d(lx0, pod_yt - 3.0, lx1, y_tl, web_t);
-                    for (i = [0 : len(t_xs) - 2]) {
-                        xa = t_xs[i]; xb = t_xs[i + 1];
-                        if (i % 2 == 0) strut2d(xa, ty0, xb, ty1, web_t);
-                        else strut2d(xa, ty1, xb, ty0, web_t);
-                        if (i > 0) strut2d(xa, ty0, xa, ty1, web_t);
-                    }
+                }
+            }
+            // Zone 2: Upper header (pure 4-bay symmetric M-truss around X=+4.875)
+            intersection() {
+                cradle_solid_5000();
+                rect_z(p5_xl - wall, 34.00, p5_yt, pod_yt, z_back, bay_d);
+                translate([0, 0, z_back]) linear_extrude(height=bay_d) union() {
+                    strut2d(t_xs[0], ty0, t_xs[1], ty1, web_t);
+                    strut2d(t_xs[1], ty1, t_xs[2], ty0, web_t);
+                    strut2d(t_xs[2], ty0, t_xs[3], ty1, web_t);
+                    strut2d(t_xs[3], ty1, t_xs[4], ty0, web_t);
+                }
+            }
+            // Zone 3: TR clean '+' cardinal ties (matching TL & BL)
+            intersection() {
+                cradle_solid_5000();
+                translate([0, 0, z_back]) linear_extrude(height=bay_d) union() {
                     strut2d(33.00, p_tr[1], pod_xr - 1.30, p_tr[1], web_t);
                     strut2d(p_tr[0], mort_y1 + wall/2, p_tr[0], pod_yt - wall/2, web_t);
                 }

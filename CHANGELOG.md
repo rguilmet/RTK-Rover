@@ -5,6 +5,19 @@ All notable changes to the **RTK Rover** project will be documented in this file
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [docs/mechanical/cad v2.3.2] - 2026-12-28
+### Changed
+- **Symmetric `Battery_Cradle_5000` Warren Truss & Matching `3`-Boss Bracing ([`rover_specs.py`](docs/mechanical/cad/rover_specs.py) `v2.3.2`, [`generate_rover_enclosure.py`](docs/mechanical/cad/generate_rover_enclosure.py) `v2.3.2`, [`rtk_rover_enclosure.scad`](docs/mechanical/cad/rtk_rover_enclosure.scad) `v2.3.2`, [`Battery_Cradle_5000.step`](docs/mechanical/cad/step/Battery_Cradle_5000.step), [`bat_cradle_5000_print.stl`](docs/mechanical/cad/stl/bat_cradle_5000_print.stl), [`cad/README.md`](docs/mechanical/cad/README.md), [`printing_and_bom_guide.md`](docs/mechanical/printing_and_bom_guide.md)):**
+  - Split the truss into `3` cleanly zone-clipped regions eliminating corner nibs and redundant bars:
+    - **Left column (`X = [-44.00, -22.25]`):** `100%` mirror-symmetric top-to-bottom around `Y = 92.00 mm` with a `6`-bay mirrored Warren zigzag between `BL` and `TL` (removed the redundant `Y = 120.375` horizontal bar, lower X-brace, and upper diagonal).
+    - **Upper header (`X = [-24.25, +34.00]`):** Pure `4`-bay left-to-right symmetric Warren `M`-truss (`/ \ / \`) centered around `X = +4.875 mm`.
+    - **`3` M3 bosses (`BL`, `TL`, `TR`):** Simplified identical `+` cardinal bracing on all three bosses.
+  - Reduced [`Battery_Cradle_5000.step`](docs/mechanical/cad/step/Battery_Cradle_5000.step) volume from `32.06 cm^3` to **`29.94 cm^3`** (`-2.12 cm^3`; combined `5000 mAh` housing `40.18 cm^3`, **`5.86 cm^3` / `12.7%` lighter** than `v2.2.7`). Zero changes to `Battery_Door_5000.step`, `Back_Chassis_Frame.step`, `Pole_Lid.step`, `Battery_Cradle.step`, or any other part.
+
+### Verified
+- CadQuery `v2.3.2`: `10/10` manifold checks, `101/101` `0.0000 mm^3` rest & kinematic slide-out checks, and `194/194` zero-overhang support-free face checks (`Battery_Cradle_5000`: `126`, `Battery_Door_5000`: `68`).
+- OpenSCAD `Manifold --hardwarnings`: `cradle5`, `cradle5_print`, `door5`, and `door5_print` all exited `0` (`Status: NoError`, `cradle5` genus simplified `34 -> 27`).
+
 ## [docs/mechanical/cad v2.3.1] - 2026-12-28
 ### Fixed
 - **`Battery_Cradle_5000` Structural & Truss Reinforcement ([`rover_specs.py`](docs/mechanical/cad/rover_specs.py) `v2.3.1`, [`generate_rover_enclosure.py`](docs/mechanical/cad/generate_rover_enclosure.py) `v2.3.1`, [`rtk_rover_enclosure.scad`](docs/mechanical/cad/rtk_rover_enclosure.scad) `v2.3.1`, [`Battery_Cradle_5000.step`](docs/mechanical/cad/step/Battery_Cradle_5000.step), [`bat_cradle_5000_print.stl`](docs/mechanical/cad/stl/bat_cradle_5000_print.stl), [`cad/README.md`](docs/mechanical/cad/README.md), [`printing_and_bom_guide.md`](docs/mechanical/printing_and_bom_guide.md)):**
