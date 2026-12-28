@@ -1,12 +1,12 @@
 // =============================================================================
-// RTK Rover Option A Enclosure v2.2.7 (PETG Support-Free, Snapmaker 2)
-// Parametric OpenSCAD 2026.11.26 mirror of rover_specs.py v2.2.7
+// RTK Rover Option A Enclosure v2.3.0 (PETG Support-Free, Snapmaker 2)
+// Parametric OpenSCAD 2026.11.26 mirror of rover_specs.py v2.3.0
 // Coordinate origin: X = centered [-60..+60], Y = [0..180], Z = 0 front glass
 // Units: millimeters (mm)
 // =============================================================================
 
 /* [View & Export Selector] */
-PART = "all"; // ["all", "back", "top", "cradle", "lid", "adapter5", "wedge", "shield", "plungers", "clip", "back_print", "top_print", "cradle_print", "lid_print", "adapter5_print", "wedge_print", "shield_print", "plungers_print", "clip_print"]
+PART = "all"; // ["all", "back", "top", "cradle", "cradle5", "door5", "lid", "wedge", "shield", "plungers", "clip", "back_print", "top_print", "cradle_print", "cradle5_print", "door5_print", "lid_print", "wedge_print", "shield_print", "plungers_print", "clip_print"]
 BATTERY_OPT = "10000"; // ["5000", "10000"]
 SHOW_MODULES = true;
 EXPLODE_MM = 0; // [0:1:60]
@@ -173,8 +173,16 @@ POD_FLOOR_THK = 3.0; POD_SPINE_W = 24.0; POD_SPINE_H = 16.2; POLE_Q20_DY = 38.1;
 
 POD_BAY_W = 64.5; POD_BAY_H = 124.0; POD_BAY_D = 12.8; POD_H = 132.0;
 POD_CAPTURE_X1 = -12.0; POD_CAPTURE_Y1 = 38.75;
-ADAPTER_SLIP = 0.25; ADAPTER_WALL = 2.0; ADAPTER_WEB_THK = 1.8;
-BAT5_POCKET_X0 = -22.25; BAT5_POCKET_Y1 = 106.00;
+// Dedicated 2-piece side-access 5000 mAh pod (replaces Battery_Adapter_5000)
+BAT5_CELL_Y0 = 52.50;
+BAT5_POCKET_X0 = -22.25; BAT5_DOOR_X_IN = 34.25;
+BAT5_POCKET_Y0 = 52.00;  BAT5_POCKET_Y1 = 119.25;
+BAT5_SHELF_T = 2.50;     BAT5_SHELF_X1 = 16.00;
+BAT5_DOOR_Z_CLEAR = 0.15; BAT5_DOOR_XY_CLEAR = 0.25;
+BAT5_DOOR_TOP_Y = 121.25;
+BAT5_TONGUE_X0 = 40.00;  BAT5_TONGUE_X1 = 45.15; BAT5_TONGUE_Y1 = 131.75;
+BAT5_BOT_STEP_X = 31.50; BAT5_BOT_STEP_Y = 28.50;
+BAT5_DOOR_GRIP_DEPTH = 0.80; BAT5_DOOR_OUTER_WALL = 2.40;
 
 // --- Option H1 Slim Sun Shield ---
 SHIELD_U_X_LEFT = -15.40;
@@ -659,59 +667,168 @@ module pole_lid() {
     }
 }
 
-module battery_adapter_5000() {
-    bay_w = POD_BAY_W; bay_h = POD_BAY_H; bay_d = POD_BAY_D;
-    bay_cy = POD_CY + 1.0;
-    z_back = Z_PLATE_OUTER - bay_d;
-    ad_z0 = z_back + 0.10;
-    ad_h = bay_d - 0.20;
-    slip = ADAPTER_SLIP; wall = ADAPTER_WALL; web_t = ADAPTER_WEB_THK;
-    ad_xl = (POD_CX - bay_w/2) + slip;
-    ad_xr = (POD_CX + bay_w/2) - slip;
-    ad_yb = POD_CAPTURE_Y1 + slip;
-    ad_yt = (bay_cy + bay_h/2) - slip;
-    p5_xl = BAT5_POCKET_X0;
-    p5_yt = BAT5_POCKET_Y1;
-    tx0 = ad_xl + wall/2; tx1 = ad_xr - wall/2;
-    ty0 = p5_yt + wall/2; ty1 = ad_yt - wall/2;
-    tm = 0.5*(tx0 + tx1);
+module rect_z(x0, x1, y0, y1, z0, dz) {
+    translate([0.5*(x0 + x1), 0.5*(y0 + y1), z0 + 0.5*dz])
+        cube([x1 - x0, y1 - y0, dz], center=true);
+}
 
-    union() {
+module battery_cradle_5000() {
+    bay_d = POD_BAY_D; pod_h = POD_H;
+    pod_xl = POD_CX - POD_OUTER_W/2; pod_xr = POD_CX + POD_OUTER_W/2;
+    pod_yb = POD_CY - pod_h/2;       pod_yt = POD_CY + pod_h/2;
+    z_back = Z_PLATE_OUTER - bay_d;
+    wall = POD_FRAME_WALL; web_t = POD_WEB_THK;
+    clr_xy = BAT5_DOOR_XY_CLEAR;
+    cradle_door_x = BAT5_DOOR_X_IN - clr_xy;
+    cradle_top_y = BAT5_DOOR_TOP_Y + clr_xy;
+    p5_xl = BAT5_POCKET_X0; p5_yb = BAT5_POCKET_Y0; p5_yt = BAT5_POCKET_Y1;
+    bay_yb = 31.00;
+    mort_x0 = BAT5_TONGUE_X0 - clr_xy; mort_x1 = BAT5_TONGUE_X1 + clr_xy;
+    mort_y1 = BAT5_TONGUE_Y1 + 0.50;
+    m_ch = 0.40;
+    p_bl = POD_M3_POINTS[0]; p_tl = POD_M3_POINTS[2]; p_tr = POD_M3_POINTS[3];
+    lx0 = pod_xl + wall/2; lx1 = p5_xl - wall/2;
+    y_lo = p_bl[1]; y_hi = p_tl[1]; n_bays = 6;
+    ty0 = p5_yt + wall/2; ty1 = pod_yt - wall/2;
+    t_xs = [-23.25, -7.75, 7.75, 23.25, 38.75];
+    shelf_y0 = p5_yb - BAT5_SHELF_T;
+
+    module cradle_solid_5000() {
         difference() {
-            intersection() {
-                rrect(ad_xr - ad_xl, (bay_cy + bay_h/2 - slip) - (bay_cy - bay_h/2 + slip),
-                      ad_h, 2.5, POD_CX, bay_cy, ad_z0);
-                union() {
-                    translate([0.5*(ad_xl+ad_xr), 0.5*(p5_yt+ad_yt), ad_z0 + ad_h/2])
-                        cube([ad_xr - ad_xl, ad_yt - p5_yt, ad_h], center=true);
-                    translate([0.5*(ad_xl+p5_xl), 0.5*(ad_yb+p5_yt+wall), ad_z0 + ad_h/2])
-                        cube([p5_xl - ad_xl, (p5_yt + wall) - ad_yb, ad_h], center=true);
-                }
-            }
-            rrect((ad_xr - ad_xl) - 2*wall, (ad_yt - p5_yt) - 2*wall, ad_h + 1.0, 1.5,
-                  0.5*(ad_xl+ad_xr), 0.5*(p5_yt+ad_yt), ad_z0 - 0.5);
-            rrect((p5_xl - ad_xl) - 2*wall, (p5_yt - ad_yb) - 2*wall, ad_h + 1.0, 1.0,
-                  0.5*(ad_xl+p5_xl), 0.5*(ad_yb+p5_yt), ad_z0 - 0.5);
+            rrect(POD_OUTER_W, pod_h, bay_d, POD_OUTER_R, POD_CX, POD_CY, z_back);
+            rect_z(cradle_door_x, pod_xr + 1.0, BAT5_BOT_STEP_Y, cradle_top_y, z_back - 0.5, bay_d + 1.0);
+            rect_z(BAT5_BOT_STEP_X, pod_xr + 1.0, pod_yb - 1.0, BAT5_BOT_STEP_Y + 0.05, z_back - 0.5, bay_d + 1.0);
+            rrect((cradle_door_x + 0.5) - p5_xl, p5_yt - bay_yb, bay_d + 1.0, 2.0,
+                  0.5*(p5_xl + cradle_door_x + 0.5), 0.5*(bay_yb + p5_yt), z_back - 0.5);
+            rect_z(p5_xl + 2.5, cradle_door_x + 0.5, bay_yb, p5_yt, z_back - 0.5, bay_d + 1.0);
+            rect_z(mort_x0, mort_x1, cradle_top_y - 0.5, mort_y1, z_back - 0.5, bay_d + 1.0);
+            translate([0, 0, z_back - 0.5]) linear_extrude(height=bay_d + 1.0)
+                polygon([
+                    [mort_x0 - m_ch, cradle_top_y - 0.2], [mort_x1 + m_ch, cradle_top_y - 0.2],
+                    [mort_x1 + m_ch, cradle_top_y],       [mort_x1, cradle_top_y + m_ch],
+                    [mort_x0, cradle_top_y + m_ch],       [mort_x0 - m_ch, cradle_top_y]
+                ]);
         }
-        intersection() {
-            intersection() {
-                rrect(ad_xr - ad_xl, (bay_cy + bay_h/2 - slip) - (bay_cy - bay_h/2 + slip),
-                      ad_h, 2.5, POD_CX, bay_cy, ad_z0);
-                union() {
-                    translate([0.5*(ad_xl+ad_xr), 0.5*(p5_yt+ad_yt), ad_z0 + ad_h/2])
-                        cube([ad_xr - ad_xl, ad_yt - p5_yt, ad_h], center=true);
-                    translate([0.5*(ad_xl+p5_xl), 0.5*(ad_yb+p5_yt+wall), ad_z0 + ad_h/2])
-                        cube([p5_xl - ad_xl, (p5_yt + wall) - ad_yb, ad_h], center=true);
+    }
+
+    difference() {
+        union() {
+            difference() {
+                cradle_solid_5000();
+                intersection() {
+                    rrect(POD_OUTER_W - 2*wall, pod_h - 2*wall, bay_d + 1.0,
+                          max(1.5, POD_OUTER_R - wall), POD_CX, POD_CY, z_back - 0.5);
+                    union() {
+                        rect_z(pod_xl + wall, p5_xl - wall, pod_yb + wall, pod_yt - wall, z_back - 0.5, bay_d + 1.0);
+                        rect_z(p5_xl - wall - 0.5, mort_x0 - wall, p5_yt + wall, pod_yt - wall, z_back - 0.5, bay_d + 1.0);
+                        rect_z(mort_x0 - wall - 0.5, pod_xr - wall, mort_y1 + wall, pod_yt - wall, z_back - 0.5, bay_d + 1.0);
+                    }
                 }
             }
-            translate([0, 0, ad_z0]) linear_extrude(height=ad_h) union() {
-                strut2d(tx0, ty0, tm, ty1, web_t);
-                strut2d(tm, ty1, tx1, ty0, web_t);
-                strut2d(tx0, ty1, tm, ty0, web_t);
-                strut2d(tm, ty0, tx1, ty1, web_t);
-                strut2d(ad_xl + wall/2, ad_yb + (p5_yt - ad_yb)/3, p5_xl - wall/2, ad_yb + (p5_yt - ad_yb)/3, web_t);
-                strut2d(ad_xl + wall/2, ad_yb + 2*(p5_yt - ad_yb)/3, p5_xl - wall/2, ad_yb + 2*(p5_yt - ad_yb)/3, web_t);
+            for (p = [p_bl, p_tl, p_tr])
+                translate([p[0], p[1], z_back]) cylinder(d=POD_M3_SLEEVE_OD, h=bay_d);
+            intersection() {
+                cradle_solid_5000();
+                translate([0, 0, z_back]) linear_extrude(height=bay_d) union() {
+                    for (i = [0 : n_bays - 1]) {
+                        ya = y_lo + i*(y_hi - y_lo)/n_bays;
+                        yb = y_lo + (i+1)*(y_hi - y_lo)/n_bays;
+                        if (i % 2 == 0) strut2d(lx0, ya, lx1, yb, web_t);
+                        else strut2d(lx1, ya, lx0, yb, web_t);
+                    }
+                    strut2d(lx0, POD_CY, lx1, POD_CY, web_t);
+                    strut2d(lx0, p_bl[1], lx1, p_bl[1], web_t);
+                    strut2d(p_bl[0], pod_yb + wall/2, p_bl[0], p_bl[1], web_t);
+                    strut2d(lx0, p_tl[1], lx1, p_tl[1], web_t);
+                    strut2d(p_tl[0], pod_yt - wall/2, p_tl[0], p_tl[1], web_t);
+                    strut2d(lx0, pod_yb + 3.0, lx1, y_lo, web_t);
+                    strut2d(lx0, y_lo, lx1, bay_yb + wall/2, web_t);
+                    strut2d(lx0, pod_yt - 3.0, lx1, y_hi, web_t);
+                    for (i = [0 : len(t_xs) - 2]) {
+                        xa = t_xs[i]; xb = t_xs[i + 1];
+                        if (i % 2 == 0) strut2d(xa, ty0, xb, ty1, web_t);
+                        else strut2d(xa, ty1, xb, ty0, web_t);
+                        if (i > 0) strut2d(xa, ty0, xa, ty1, web_t);
+                    }
+                    strut2d(p_tr[0], p_tr[1], pod_xr - wall/2, p_tr[1], web_t);
+                    strut2d(p_tr[0], p_tr[1], p_tr[0], pod_yt - wall/2, web_t);
+                    strut2d(p_tr[0], p_tr[1], p_tr[0], mort_y1 + wall/2, web_t);
+                    strut2d(mort_x0 - wall/2, p_tr[1], p_tr[0], p_tr[1], web_t);
+                }
             }
+            // Integral bottom battery support shelf with rounded R1.0 right nose
+            rect_z(p5_xl - 0.5, BAT5_SHELF_X1 - 1.0, shelf_y0, p5_yb, z_back, bay_d);
+            rrect(3.0, BAT5_SHELF_T, bay_d, 1.0, BAT5_SHELF_X1 - 1.5, 0.5*(shelf_y0 + p5_yb), z_back);
+        }
+        for (p = [p_bl, p_tl, p_tr])
+            translate([p[0], p[1], z_back - 1.5]) cylinder(d=HOLE_CLEAR_M3, h=bay_d + 3.0);
+    }
+}
+
+module battery_door_5000() {
+    bay_d = POD_BAY_D; pod_h = POD_H;
+    pod_xr = POD_CX + POD_OUTER_W/2;
+    pod_yb = POD_CY - pod_h/2;
+    z_front = Z_PLATE_OUTER - BAT5_DOOR_Z_CLEAR;
+    z_back = Z_PLATE_OUTER - bay_d + BAT5_DOOR_Z_CLEAR;
+    door_d = z_front - z_back;
+    clr_xy = BAT5_DOOR_XY_CLEAR;
+    d_wall_in = POD_FRAME_WALL; d_wall_out = BAT5_DOOR_OUTER_WALL; web_t = POD_WEB_THK;
+    foot_x0 = BAT5_BOT_STEP_X + clr_xy; foot_y1 = BAT5_BOT_STEP_Y - clr_xy;
+    t_ch = 0.60;
+    d_cav_x0 = BAT5_DOOR_X_IN + d_wall_in; d_cav_x1 = pod_xr - d_wall_out;
+    d_cav_y0 = 48.50; d_cav_y1 = 119.00;
+    d_wx0 = BAT5_DOOR_X_IN + d_wall_in/2; d_wx1 = pod_xr - d_wall_out/2;
+    d_ys = [48.50, 62.60, 76.70, 90.80, 104.90, 119.00];
+    p_br = POD_M3_POINTS[1];
+
+    module door_solid_5000() {
+        intersection() {
+            rrect(POD_OUTER_W, pod_h, door_d, POD_OUTER_R, POD_CX, POD_CY, z_back);
+            union() {
+                rect_z(BAT5_DOOR_X_IN, pod_xr + 1.0, pod_yb - 0.5, BAT5_DOOR_TOP_Y, z_back, door_d);
+                rect_z(foot_x0, BAT5_DOOR_X_IN + 0.5, pod_yb - 0.5, foot_y1, z_back, door_d);
+                difference() {
+                    rect_z(BAT5_TONGUE_X0, BAT5_TONGUE_X1, BAT5_DOOR_TOP_Y - 0.5, BAT5_TONGUE_Y1, z_back, door_d);
+                    translate([0, 0, z_back - 0.5]) linear_extrude(height=door_d + 1.0) {
+                        polygon([
+                            [BAT5_TONGUE_X0 - 0.2, BAT5_TONGUE_Y1 - t_ch],
+                            [BAT5_TONGUE_X0 + t_ch, BAT5_TONGUE_Y1 + 0.2],
+                            [BAT5_TONGUE_X0 - 0.2, BAT5_TONGUE_Y1 + 0.2]
+                        ]);
+                        polygon([
+                            [BAT5_TONGUE_X1 + 0.2, BAT5_TONGUE_Y1 - t_ch],
+                            [BAT5_TONGUE_X1 - t_ch, BAT5_TONGUE_Y1 + 0.2],
+                            [BAT5_TONGUE_X1 + 0.2, BAT5_TONGUE_Y1 + 0.2]
+                        ]);
+                    }
+                }
+            }
+        }
+    }
+
+    difference() {
+        union() {
+            difference() {
+                door_solid_5000();
+                rrect(d_cav_x1 - d_cav_x0, d_cav_y1 - d_cav_y0, door_d + 1.0, 1.0,
+                      0.5*(d_cav_x0 + d_cav_x1), 0.5*(d_cav_y0 + d_cav_y1), z_back - 0.5);
+            }
+            intersection() {
+                door_solid_5000();
+                translate([0, 0, z_back]) linear_extrude(height=door_d) union() {
+                    for (i = [0 : len(d_ys) - 2]) {
+                        ya = d_ys[i]; yb = d_ys[i + 1];
+                        if (i % 2 == 0) strut2d(d_wx0, ya, d_wx1, yb, web_t);
+                        else strut2d(d_wx1, ya, d_wx0, yb, web_t);
+                    }
+                }
+            }
+        }
+        translate([p_br[0], p_br[1], z_back - 1.5]) cylinder(d=HOLE_CLEAR_M3, h=door_d + 3.0);
+        for (i = [0 : 6]) {
+            gy = 68.0 + i * 4.0;
+            rect_z(pod_xr - BAT5_DOOR_GRIP_DEPTH, pod_xr + 0.5, gy - 0.80, gy + 0.80, z_back - 0.5, door_d + 1.0);
         }
     }
 }
@@ -849,8 +966,9 @@ module pole_tilt_wedge() {
 if (PART == "back") back_chassis_frame();
 else if (PART == "top") top_cover();
 else if (PART == "cradle") battery_cradle();
+else if (PART == "cradle5") battery_cradle_5000();
+else if (PART == "door5") battery_door_5000();
 else if (PART == "lid") pole_lid();
-else if (PART == "adapter5") battery_adapter_5000();
 else if (PART == "wedge") pole_tilt_wedge();
 else if (PART == "shield") slim_sun_shield();
 else if (PART == "plungers") button_plungers();
@@ -858,8 +976,9 @@ else if (PART == "clip") plunger_capture_clip();
 else if (PART == "back_print") translate([0, 0, -Z_PLATE_OUTER]) back_chassis_frame();
 else if (PART == "top_print") rotate([180, 0, 0]) top_cover();
 else if (PART == "cradle_print") rotate([180, 0, 0]) translate([0, 0, -Z_PLATE_OUTER]) battery_cradle();
+else if (PART == "cradle5_print") rotate([180, 0, 0]) translate([0, 0, -Z_PLATE_OUTER]) battery_cradle_5000();
+else if (PART == "door5_print") rotate([180, 0, 0]) translate([0, 0, -Z_PLATE_OUTER + BAT5_DOOR_Z_CLEAR]) battery_door_5000();
 else if (PART == "lid_print") rotate([180, 0, 0]) pole_lid();
-else if (PART == "adapter5_print") rotate([180, 0, 0]) translate([0, 0, -Z_PLATE_OUTER]) battery_adapter_5000();
 else if (PART == "wedge_print")
     translate([0, 0, WEDGE_CORE_W/2])
         rotate([0, -90, 0])
@@ -873,9 +992,12 @@ else if (PART == "clip_print") translate([0, 0, PLUNGER_U_X1]) rotate([0, 90, 0]
 else {
     color("SlateGray") translate([0, 0, EXPLODE_MM]) top_cover();
     color("SteelBlue") back_chassis_frame();
-    color("DarkSlateGray") translate([0, 0, -EXPLODE_MM]) battery_cradle();
-    if (BATTERY_OPT == "5000")
-        color("Teal") translate([0, 0, -1.5*EXPLODE_MM]) battery_adapter_5000();
+    if (BATTERY_OPT == "5000") {
+        color("DarkSlateGray") translate([0, 0, -EXPLODE_MM]) battery_cradle_5000();
+        color("Teal") translate([0.4*EXPLODE_MM, -0.5*EXPLODE_MM, -EXPLODE_MM]) battery_door_5000();
+    } else {
+        color("DarkSlateGray") translate([0, 0, -EXPLODE_MM]) battery_cradle();
+    }
     color("DimGray") translate([0, 0, -2*EXPLODE_MM]) pole_lid();
     color("SlateBlue") translate([0, 0, -3*EXPLODE_MM]) pole_tilt_wedge();
     color("Orange") translate([0, 0, 2*EXPLODE_MM]) slim_sun_shield();

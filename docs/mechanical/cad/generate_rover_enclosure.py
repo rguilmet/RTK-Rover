@@ -1,4 +1,4 @@
-"""Generate parametric 3D STEP/STL CAD models and 2D DXF drawings for RTK Rover v2.2.7.
+"""Generate parametric 3D STEP/STL CAD models and 2D DXF drawings for RTK Rover v2.3.0.
 
 Architecture:
   - Back_Chassis_Frame: Open-frame rear plate carrying ALL modules (Waveshare 3.5B,
@@ -19,10 +19,12 @@ Architecture:
     flush glass bezel, USB-C tunnel, MicroSD slot + scoop, speaker acoustic slots,
     4x UM982 LED light pipes + SWITCH pinhole, Option H1 Sun Shield U-groove,
     left-wall headphone L-tab notch, and matching lower-half top-corner wrap.
-  - Standardized Option B2 Pod (10000 mAh Footprint + Capture Corner + 5000 mAh Adapter):
-    One skeletonized Battery_Cradle (w/ integral Bottom-Left Capture Corner opposite
-    the Bottom-Right cable exit) + solid Pole_Lid (twin 1/4"-20 Ruthex inserts @ 38.1 mm),
-    plus removable skeletonized L-truss Battery_Adapter_5000 insert.
+  - External Option B2 Pods (Shared 4 x M3 Grid & Aligned JST Slot):
+    10000 mAh: Skeletonized Battery_Cradle (w/ integral Bottom-Left Capture
+    Corner) + solid Pole_Lid (twin 1/4"-20 Ruthex inserts @ 38.1 mm).
+    5000 mAh: Dedicated 2-piece side-access Battery_Cradle_5000 (3-screw:
+    TL/TR/BL) + Battery_Door_5000 (1-screw: BR, straight -Y 10.50 mm slide-out
+    interlock w/ top tongue-in-mortise, bottom labyrinth step, & grip grooves).
   - Pole_Tilt_Wedge_37_5: 90-deg rotated skeletonized open Warren-truss 37.5-deg
     laser-mount wedge straddling front/back edges of the 60 x 135 mm
     REF-laser_pole_mount.stp shelf (6.0 mm skirts, bottom 1/4"-20 Ruthex bore,
@@ -43,7 +45,7 @@ import ezdxf
 import rover_specs as S
 
 __filename__ = os.path.basename(__file__)
-__version__ = "v2.2.7"
+__version__ = "v2.3.0"
 
 CAD_DIR = Path(__file__).resolve().parent
 STEP_DIR = CAD_DIR / "step"
@@ -1089,79 +1091,300 @@ def build_battery_pod() -> tuple[cq.Workplane, cq.Workplane]:
     return cradle, lid
 
 
-def build_battery_adapter_5000() -> cq.Workplane:
-    """Build removable skeletonized L-truss adapter adapting the 10000 mAh bay to 5000 mAh."""
-    bay_w, bay_h, bay_d = S.POD_BAY_W, S.POD_BAY_H, S.POD_BAY_D
-    bay_cy = S.POD_CY + 1.0
-    z_cradle_back = S.Z_PLATE_OUTER - bay_d
-    ad_z0 = z_cradle_back + 0.10
-    ad_h = bay_d - 0.20
+def build_battery_pod_5000() -> tuple[cq.Workplane, cq.Workplane]:
+    """Build dedicated 2-piece side-access 5000 mAh housing (replaces Battery_Adapter_5000).
 
-    slip = S.ADAPTER_SLIP
-    wall = S.ADAPTER_WALL
-    web_t = S.ADAPTER_WEB_THK
-    ad_xl = (S.POD_CX - bay_w / 2.0) + slip
-    ad_xr = (S.POD_CX + bay_w / 2.0) - slip
-    ad_yb = S.POD_CAPTURE_Y1 + slip
-    ad_yt = (bay_cy + bay_h / 2.0) - slip
-    p5_xl = S.BAT5_POCKET_X0
-    p5_yt = S.BAT5_POCKET_Y1
+    Returns (Battery_Cradle_5000, Battery_Door_5000):
+    - Battery_Cradle_5000: 3-screw (TL/TR/BL) skeletonized cradle, 12.80 mm thick
+      (Z = [-40.80, -28.00]), raised 5000 mAh bay (Y = 52.00..119.25 mm) over a
+      19 mm tall inline connector bay directly above BAT_SLOT, bottom support shelf
+      (X = [-22.25, +16.00], Y = [49.50, 52.00]), top vertical mortise, and bottom
+      labyrinth step.
+    - Battery_Door_5000: 1-screw (BR) interlocking right-side door, 12.50 mm thick
+      (Z = [-40.65, -28.15], 0.15 mm/side Z clearance), sliding straight -Y 10.50 mm
+      to unlock cleanly without loosening TL/TR/BL.
+    Both parts are pure 2.5D flat-on-bed extrusions (zero overhangs, 100% support-free).
+    """
+    bay_d = S.POD_BAY_D
+    pod_h = S.POD_H
+    pod_xl = S.POD_CX - S.POD_OUTER_W / 2.0      # -44.00
+    pod_xr = S.POD_CX + S.POD_OUTER_W / 2.0      # +48.00
+    pod_yb = S.POD_CY - pod_h / 2.0              #  26.00
+    pod_yt = S.POD_CY + pod_h / 2.0              # 158.00
+    z_cradle_front = S.Z_PLATE_OUTER             # -28.00
+    z_cradle_back = z_cradle_front - bay_d       # -40.80
 
-    env_full = make_rounded_box(
-        ad_xr - ad_xl, (bay_cy + bay_h / 2.0 - slip) - (bay_cy - bay_h / 2.0 + slip),
-        ad_h, radius=2.5, cx=S.POD_CX, cy=bay_cy, z_min=ad_z0
-    )
-    l_top = (
-        cq.Workplane("XY")
-        .workplane(offset=ad_z0)
-        .center(0.5 * (ad_xl + ad_xr), 0.5 * (p5_yt + ad_yt))
-        .rect(ad_xr - ad_xl, ad_yt - p5_yt)
-        .extrude(ad_h)
-    )
-    l_left = (
-        cq.Workplane("XY")
-        .workplane(offset=ad_z0)
-        .center(0.5 * (ad_xl + p5_xl), 0.5 * (ad_yb + p5_yt + wall))
-        .rect(p5_xl - ad_xl, (p5_yt + wall) - ad_yb)
-        .extrude(ad_h)
-    )
-    l_solid = l_top.union(l_left).intersect(env_full)
+    wall = S.POD_FRAME_WALL                      #   2.00
+    web_t = S.POD_WEB_THK                        #   1.80
+    clr_xy = S.BAT5_DOOR_XY_CLEAR                #   0.25
+    door_x_in = S.BAT5_DOOR_X_IN                 #  34.25
+    cradle_door_x = door_x_in - clr_xy           #  34.00
+    door_top_y = S.BAT5_DOOR_TOP_Y               # 121.25
+    cradle_top_y = door_top_y + clr_xy           # 121.50
+    p5_xl = S.BAT5_POCKET_X0                     # -22.25
+    p5_yb = S.BAT5_POCKET_Y0                     #  52.00
+    p5_yt = S.BAT5_POCKET_Y1                     # 119.25
+    bay_yb = 31.00                               # Flush w/ BAT_SLOT bottom (31.00)
 
-    top_cut = make_rounded_box(
-        (ad_xr - ad_xl) - 2.0 * wall, (ad_yt - p5_yt) - 2.0 * wall, ad_h + 1.0, radius=1.5,
-        cx=0.5 * (ad_xl + ad_xr), cy=0.5 * (p5_yt + ad_yt), z_min=ad_z0 - 0.5
-    )
-    left_cut = make_rounded_box(
-        (p5_xl - ad_xl) - 2.0 * wall, (p5_yt - ad_yb) - 2.0 * wall, ad_h + 1.0, radius=1.0,
-        cx=0.5 * (ad_xl + p5_xl), cy=0.5 * (ad_yb + p5_yt), z_min=ad_z0 - 0.5
-    )
-    adapter = l_solid.cut(top_cut).cut(left_cut)
+    mort_x0 = S.BAT5_TONGUE_X0 - clr_xy          #  39.75
+    mort_x1 = S.BAT5_TONGUE_X1 + clr_xy          #  45.40
+    mort_y1 = S.BAT5_TONGUE_Y1 + 0.50            # 132.25 (5.45 mm below TR boss bottom 137.70)
 
-    def make_ad_strut(x0: float, y0: float, x1: float, y1: float) -> cq.Workplane:
-        length = math.hypot(x1 - x0, y1 - y0) + web_t
-        ang = math.degrees(math.atan2(y1 - y0, x1 - x0))
+    step_x = S.BAT5_BOT_STEP_X                   #  31.50
+    step_y = S.BAT5_BOT_STEP_Y                   #  28.50
+
+    def make_rect_z(x0: float, x1: float, y0: float, y1: float, z0: float, dz: float) -> cq.Workplane:
         return (
             cq.Workplane("XY")
-            .workplane(offset=ad_z0)
+            .workplane(offset=z0)
             .center(0.5 * (x0 + x1), 0.5 * (y0 + y1))
-            .transformed(rotate=(0, 0, ang))
-            .rect(length, web_t)
-            .extrude(ad_h)
+            .rect(x1 - x0, y1 - y0)
+            .extrude(dz)
         )
 
-    tx0, tx1 = ad_xl + wall / 2.0, ad_xr - wall / 2.0
-    ty0, ty1 = p5_yt + wall / 2.0, ad_yt - wall / 2.0
-    tm = 0.5 * (tx0 + tx1)
-    truss = (
-        make_ad_strut(tx0, ty0, tm, ty1)
-        .union(make_ad_strut(tm, ty1, tx1, ty0))
-        .union(make_ad_strut(tx0, ty1, tm, ty0))
-        .union(make_ad_strut(tm, ty0, tx1, ty1))
-    )
-    for ry in (ad_yb + (p5_yt - ad_yb) / 3.0, ad_yb + 2.0 * (p5_yt - ad_yb) / 3.0):
-        truss = truss.union(make_ad_strut(ad_xl + wall / 2.0, ry, p5_xl - wall / 2.0, ry))
+    def make_strut_z(x0: float, y0: float, x1: float, y1: float,
+                     z0: float, dz: float, w: float = web_t) -> cq.Workplane:
+        dx, dy = x1 - x0, y1 - y0
+        length = math.hypot(dx, dy) + w
+        ang = math.degrees(math.atan2(dy, dx))
+        return (
+            cq.Workplane("XY")
+            .workplane(offset=z0)
+            .center(0.5 * (x0 + x1), 0.5 * (y0 + y1))
+            .transformed(rotate=(0, 0, ang))
+            .rect(length, w)
+            .extrude(dz)
+        )
 
-    return adapter.union(truss.intersect(l_solid))
+    env_cradle = make_rounded_box(S.POD_OUTER_W, pod_h, bay_d, S.POD_OUTER_R,
+                                  cx=S.POD_CX, cy=S.POD_CY, z_min=z_cradle_back)
+    env_cradle_in = make_rounded_box(S.POD_OUTER_W - 2.0 * wall, pod_h - 2.0 * wall, bay_d + 1.0,
+                                     max(1.5, S.POD_OUTER_R - wall),
+                                     cx=S.POD_CX, cy=S.POD_CY, z_min=z_cradle_back - 0.5)
+
+    # --- Piece A: Battery_Cradle_5000 (3-screw: TL, TR, BL) ---
+    # Start with outer R5.5 envelope minus right door zone, battery/wire bay, and top mortise
+    door_zone_upper = make_rect_z(cradle_door_x, pod_xr + 1.0, step_y, cradle_top_y, z_cradle_back - 0.5, bay_d + 1.0)
+    door_zone_lower = make_rect_z(step_x, pod_xr + 1.0, pod_yb - 1.0, step_y + 0.05, z_cradle_back - 0.5, bay_d + 1.0)
+    bat_wire_bay = make_rounded_box(
+        (cradle_door_x + 0.5) - p5_xl, p5_yt - bay_yb, bay_d + 1.0, radius=2.0,
+        cx=0.5 * (p5_xl + cradle_door_x + 0.5), cy=0.5 * (bay_yb + p5_yt), z_min=z_cradle_back - 0.5
+    )
+    # Re-open square right exit past X=32.0 so rounded bay corners never pinch the cell or door seam
+    bat_wire_exit = make_rect_z(p5_xl + 2.5, cradle_door_x + 0.5, bay_yb, p5_yt, z_cradle_back - 0.5, bay_d + 1.0)
+    # Top vertical mortise opening cleanly at Y = cradle_top_y (121.50)
+    mortise_cut = make_rect_z(mort_x0, mort_x1, cradle_top_y - 0.5, mort_y1, z_cradle_back - 0.5, bay_d + 1.0)
+    # Small 0.40 mm 45-deg XY lead-in chamfers on mortise entry corners (pure 2.5D!)
+    m_ch = 0.40
+    mortise_ch = (
+        cq.Workplane("XY")
+        .workplane(offset=z_cradle_back - 0.5)
+        .polyline([
+            (mort_x0 - m_ch, cradle_top_y - 0.2),
+            (mort_x1 + m_ch, cradle_top_y - 0.2),
+            (mort_x1 + m_ch, cradle_top_y),
+            (mort_x1, cradle_top_y + m_ch),
+            (mort_x0, cradle_top_y + m_ch),
+            (mort_x0 - m_ch, cradle_top_y),
+        ])
+        .close()
+        .extrude(bay_d + 1.0)
+    )
+
+    cradle_solid = (
+        env_cradle
+        .cut(door_zone_upper)
+        .cut(door_zone_lower)
+        .cut(bat_wire_bay)
+        .cut(bat_wire_exit)
+        .cut(mortise_cut)
+        .cut(mortise_ch)
+    )
+
+    # Skeletonize left side wall (X=[-42.0, -24.25], Y=[28.0, 156.0]) with Warren truss
+    # and upper header (X=[-24.25, +37.75], Y=[121.25, 156.0]) + TR pocket (X=[37.75, 46.0], Y=[134.25, 156.0])
+    # leaving solid 2.0 mm perimeter & inner bay walls, solid 5.75 mm inner pier, solid 2.60 mm outer mortise wall,
+    # and solid 2.0 mm mortise roof cap.
+    left_cav = make_rect_z(pod_xl + wall, p5_xl - wall, pod_yb + wall, pod_yt - wall, z_cradle_back - 0.5, bay_d + 1.0)
+    # Keep bottom rail solid below bay_yb (Y=[26.0, 31.0]) up to X=step_x (31.50) & [28.50, 31.0] to X=34.00
+    left_cav = left_cav.intersect(env_cradle_in)
+    top_cav_l = make_rect_z(p5_xl - wall - 0.5, mort_x0 - wall, p5_yt + wall, pod_yt - wall, z_cradle_back - 0.5, bay_d + 1.0)
+    top_cav_l = top_cav_l.intersect(env_cradle_in)
+    top_cav_r = make_rect_z(mort_x0 - wall - 0.5, pod_xr - wall, mort_y1 + wall, pod_yt - wall, z_cradle_back - 0.5, bay_d + 1.0)
+    top_cav_r = top_cav_r.intersect(env_cradle_in)
+
+    # Keep 2.0 mm horizontal bridge under bay bottom-left corner so left pocket stays clean and strong
+    cradle = cradle_solid.cut(left_cav).cut(top_cav_l).cut(top_cav_r)
+
+    # Re-add 3 x Dia 8.6 mm M3 sleeves (TL, TR, BL)
+    p_bl, p_br, p_tl, p_tr = S.POD_M3_POINTS
+    for px, py in (p_bl, p_tl, p_tr):
+        sleeve = (
+            cq.Workplane("XY")
+            .workplane(offset=z_cradle_back)
+            .center(px, py)
+            .circle(S.POD_M3_SLEEVE_OD / 2.0)
+            .extrude(bay_d)
+        )
+        cradle = cradle.union(sleeve)
+
+    # Warren-truss web struts clipped strictly to cradle_solid
+    web_c = None
+
+    def add_web_c(st: cq.Workplane) -> None:
+        nonlocal web_c
+        web_c = st if web_c is None else web_c.union(st)
+
+    lx0 = pod_xl + wall / 2.0        # -43.00
+    lx1 = p5_xl - wall / 2.0         # -23.25
+    # Left side 6-bay Warren truss spanning BL -> TL + top/bottom radial ties
+    y_lo, y_hi = p_bl[1], p_tl[1]    # 42.0..142.0
+    n_bays = 6
+    ys = [y_lo + i * (y_hi - y_lo) / n_bays for i in range(n_bays + 1)]
+    for i in range(n_bays):
+        ya, yb = ys[i], ys[i + 1]
+        if i % 2 == 0:
+            add_web_c(make_strut_z(lx0, ya, lx1, yb, z_cradle_back, bay_d))
+        else:
+            add_web_c(make_strut_z(lx1, ya, lx0, yb, z_cradle_back, bay_d))
+    add_web_c(make_strut_z(lx0, S.POD_CY, lx1, S.POD_CY, z_cradle_back, bay_d))
+    # Left corner M3 radial ties (BL & TL)
+    for px, py, oy in ((p_bl[0], p_bl[1], pod_yb + wall / 2.0), (p_tl[0], p_tl[1], pod_yt - wall / 2.0)):
+        add_web_c(make_strut_z(lx0, py, lx1, py, z_cradle_back, bay_d))
+        add_web_c(make_strut_z(px, oy, px, py, z_cradle_back, bay_d))
+    # Lower-left diagonals below BL
+    add_web_c(make_strut_z(lx0, pod_yb + 3.0, lx1, y_lo, z_cradle_back, bay_d))
+    add_web_c(make_strut_z(lx0, y_lo, lx1, bay_yb + wall / 2.0, z_cradle_back, bay_d))
+    # Upper-left diagonal above TL
+    add_web_c(make_strut_z(lx0, pod_yt - 3.0, lx1, y_hi, z_cradle_back, bay_d))
+
+    # Upper header Warren truss (p5_yt+wall/2 = 120.25 .. pod_yt-wall/2 = 157.00)
+    ty0 = p5_yt + wall / 2.0         # 120.25
+    ty1 = pod_yt - wall / 2.0        # 157.00
+    t_xs = [-23.25, -7.75, 7.75, 23.25, 38.75]
+    for i in range(len(t_xs) - 1):
+        xa, xb = t_xs[i], t_xs[i + 1]
+        if i % 2 == 0:
+            add_web_c(make_strut_z(xa, ty0, xb, ty1, z_cradle_back, bay_d))
+        else:
+            add_web_c(make_strut_z(xa, ty1, xb, ty0, z_cradle_back, bay_d))
+        if i > 0:
+            add_web_c(make_strut_z(xa, ty0, xa, ty1, z_cradle_back, bay_d))
+    # Tie TR boss cleanly into outer right wall, top wall, and mortise roof wall
+    add_web_c(make_strut_z(p_tr[0], p_tr[1], pod_xr - wall / 2.0, p_tr[1], z_cradle_back, bay_d))
+    add_web_c(make_strut_z(p_tr[0], p_tr[1], p_tr[0], pod_yt - wall / 2.0, z_cradle_back, bay_d))
+    add_web_c(make_strut_z(p_tr[0], p_tr[1], p_tr[0], mort_y1 + wall / 2.0, z_cradle_back, bay_d))
+    add_web_c(make_strut_z(mort_x0 - wall / 2.0, p_tr[1], p_tr[0], p_tr[1], z_cradle_back, bay_d))
+
+    cradle = cradle.union(web_c.intersect(cradle_solid))
+
+    # Integral horizontal bottom battery support shelf (X=[-22.5, +16.0], Y=[49.50, 52.00])
+    # Supports 70% of 5000 mAh cell width; rounded R1.0 nose at X=+16.0 protects JST leads
+    shelf_y0 = p5_yb - S.BAT5_SHELF_T          # 49.50
+    shelf_rect = make_rect_z(p5_xl - 0.5, S.BAT5_SHELF_X1 - 1.0, shelf_y0, p5_yb, z_cradle_back, bay_d)
+    shelf_nose = make_rounded_box(
+        3.0, S.BAT5_SHELF_T, bay_d, radius=1.0,
+        cx=S.BAT5_SHELF_X1 - 1.5, cy=0.5 * (shelf_y0 + p5_yb), z_min=z_cradle_back
+    )
+    cradle = cradle.union(shelf_rect).union(shelf_nose)
+
+    # 3 x M3 pass-through bores (Dia 3.40 mm) at TL, TR, BL
+    for px, py in (p_bl, p_tl, p_tr):
+        bore = (
+            cq.Workplane("XY")
+            .workplane(offset=z_cradle_back - 1.5)
+            .center(px, py)
+            .circle(S.HOLE_CLEAR_M3 / 2.0)
+            .extrude(bay_d + 3.0)
+        )
+        cradle = cradle.cut(bore)
+
+    # --- Piece B: Battery_Door_5000 (1-screw: BR, straight -Y 10.50 mm slide-out) ---
+    z_door_front = z_cradle_front - S.BAT5_DOOR_Z_CLEAR     # -28.15
+    z_door_back = z_cradle_back + S.BAT5_DOOR_Z_CLEAR       # -40.65
+    door_d = z_door_front - z_door_back                     #  12.50
+
+    d_wall_in = wall                                        #   2.00
+    d_wall_out = S.BAT5_DOOR_OUTER_WALL                     #   2.40
+    foot_x0 = step_x + clr_xy                               #  31.75
+    foot_y1 = step_y - clr_xy                               #  28.25
+
+    env_door = make_rounded_box(S.POD_OUTER_W, pod_h, door_d, S.POD_OUTER_R,
+                                cx=S.POD_CX, cy=S.POD_CY, z_min=z_door_back)
+    door_main = make_rect_z(door_x_in, pod_xr + 1.0, pod_yb - 0.5, door_top_y, z_door_back, door_d)
+    door_foot = make_rect_z(foot_x0, door_x_in + 0.5, pod_yb - 0.5, foot_y1, z_door_back, door_d)
+    door_tongue = make_rect_z(S.BAT5_TONGUE_X0, S.BAT5_TONGUE_X1, door_top_y - 0.5, S.BAT5_TONGUE_Y1, z_door_back, door_d)
+
+    # 0.60 mm 45-deg XY lead-in chamfers on top corners of tongue (pure 2.5D!)
+    t_ch = 0.60
+    tongue_ch_l = (
+        cq.Workplane("XY")
+        .workplane(offset=z_door_back - 0.5)
+        .polyline([
+            (S.BAT5_TONGUE_X0 - 0.2, S.BAT5_TONGUE_Y1 - t_ch),
+            (S.BAT5_TONGUE_X0 + t_ch, S.BAT5_TONGUE_Y1 + 0.2),
+            (S.BAT5_TONGUE_X0 - 0.2, S.BAT5_TONGUE_Y1 + 0.2),
+        ])
+        .close()
+        .extrude(door_d + 1.0)
+    )
+    tongue_ch_r = (
+        cq.Workplane("XY")
+        .workplane(offset=z_door_back - 0.5)
+        .polyline([
+            (S.BAT5_TONGUE_X1 + 0.2, S.BAT5_TONGUE_Y1 - t_ch),
+            (S.BAT5_TONGUE_X1 - t_ch, S.BAT5_TONGUE_Y1 + 0.2),
+            (S.BAT5_TONGUE_X1 + 0.2, S.BAT5_TONGUE_Y1 + 0.2),
+        ])
+        .close()
+        .extrude(door_d + 1.0)
+    )
+    door_tongue = door_tongue.cut(tongue_ch_l).cut(tongue_ch_r)
+
+    door_solid = door_main.union(door_foot).union(door_tongue).intersect(env_door)
+
+    # Skeletonize upper door cavity (X=[36.25, 45.60], Y=[48.50, 119.00]) with Warren-truss web
+    d_cav_x0 = door_x_in + d_wall_in                        #  36.25
+    d_cav_x1 = pod_xr - d_wall_out                          #  45.60
+    d_cav_y0 = 48.50                                        # Clears BR sleeve top (46.30) by 2.20 mm
+    d_cav_y1 = 119.00                                       # Leaves 2.25 mm solid cap below tongue
+    door_cav = make_rounded_box(
+        d_cav_x1 - d_cav_x0, d_cav_y1 - d_cav_y0, door_d + 1.0, radius=1.0,
+        cx=0.5 * (d_cav_x0 + d_cav_x1), cy=0.5 * (d_cav_y0 + d_cav_y1), z_min=z_door_back - 0.5
+    )
+    door = door_solid.cut(door_cav)
+
+    # Lightweight diagonal web struts inside upper door cavity
+    d_wx0 = door_x_in + d_wall_in / 2.0
+    d_wx1 = pod_xr - d_wall_out / 2.0
+    d_ys = [48.50, 62.60, 76.70, 90.80, 104.90, 119.00]
+    web_d = None
+    for i in range(len(d_ys) - 1):
+        ya, yb = d_ys[i], d_ys[i + 1]
+        st = make_strut_z(d_wx0, ya, d_wx1, yb, z_door_back, door_d) if i % 2 == 0 else make_strut_z(d_wx1, ya, d_wx0, yb, z_door_back, door_d)
+        web_d = st if web_d is None else web_d.union(st)
+    door = door.union(web_d.intersect(door_solid))
+
+    # Closed Dia 3.40 mm M3 pass-through bore at BR (+42.0, 42.0) (positive shear lock!)
+    br_bore = (
+        cq.Workplane("XY")
+        .workplane(offset=z_door_back - 1.5)
+        .center(p_br[0], p_br[1])
+        .circle(S.HOLE_CLEAR_M3 / 2.0)
+        .extrude(door_d + 3.0)
+    )
+    door = door.cut(br_bore)
+
+    # 7 recessed horizontal finger-grip grooves on flush +X=+48.00 outer wall (Y=66..94, 4.0 mm pitch)
+    for i in range(7):
+        gy = 68.0 + i * 4.0
+        groove = make_rect_z(
+            pod_xr - S.BAT5_DOOR_GRIP_DEPTH, pod_xr + 0.5,
+            gy - 0.80, gy + 0.80, z_door_back - 0.5, door_d + 1.0
+        )
+        door = door.cut(groove)
+
+    return cradle, door
 
 
 # ==============================================================================
@@ -1566,13 +1789,13 @@ def load_normalized_refs() -> dict[str, cq.Workplane]:
     sma_rot = sma.translate((-sma_cx, -sma_cy, -2.0)).rotate((0, 0, 0), (1, 0, 0), -90)
     refs["sma"] = sma_rot.translate((S.E220_SMA_X, S.CASE_H - S.E220_SMA_WALL, S.E220_SMA_Z))
 
-    # 9. 5000 mAh LiPo Battery (flipped 180 deg X so wire tab sits bottom-right over BAT_SLOT)
+    # 9. 5000 mAh LiPo Battery (flipped 180 deg X; shifted +13.25 mm up over 19 mm inline connector bay)
     b5 = cq.importers.importStep(str(REF_FILES["bat5000"]))
     b5b = b5.val().BoundingBox()
     b5_rot = b5.translate((-0.5 * (b5b.xmin + b5b.xmax), -0.5 * (b5b.ymin + b5b.ymax), -0.5 * (b5b.zmin + b5b.zmax))).rotate((0, 0, 0), (1, 0, 0), 180)
     b5rb = b5_rot.val().BoundingBox()
-    # Align X_max=+33.50 & Y_body_min=39.25 (2.0 mm wire tab sits X=[28.50, 30.50] Y=[37.25, 39.25] directly over BAT_SLOT)
-    refs["bat5000"] = b5_rot.translate((-b5rb.xmax + 33.50, -b5rb.ymin + 37.25, -b5rb.zmax + S.Z_PLATE_OUTER - 1.5))
+    # Align X_max=+33.50 & Y_body_min=52.50 (2.0 mm wire tab sits X=[28.50, 30.50] Y=[50.50, 52.50])
+    refs["bat5000"] = b5_rot.translate((-b5rb.xmax + 33.50, -b5rb.ymin + (S.BAT5_CELL_Y0 - 2.0), -b5rb.zmax + S.Z_PLATE_OUTER - 1.5))
 
     # 10. 10000 mAh LiPo Battery (aligned identically at X=-29.50, Y_body_min=39.25, offset 1.5 mm off Back Plate)
     b10 = cq.importers.importStep(str(REF_FILES["bat10000"]))
@@ -1613,7 +1836,7 @@ def to_print_bed(shape: cq.Workplane, mode: str) -> cq.Workplane:
 
 def verify_assembly_and_refs(parts: dict[str, cq.Workplane], refs: dict[str, cq.Workplane]) -> None:
     """Run automated manifold, outer envelope, and 0.00 mm^3 real-model collision audits."""
-    print("\n--- [1/4] Manifold & Outer Envelope Checks ---")
+    print("\n--- [1/6] Manifold & Outer Envelope Checks ---")
     for name, shp in parts.items():
         n_solids = len(shp.solids().vals())
         bb = shp.val().BoundingBox()
@@ -1628,7 +1851,7 @@ def verify_assembly_and_refs(parts: dict[str, cq.Workplane], refs: dict[str, cq.
         print(f"  [OK] {name:22s}: {n_solids} solid(s), vol={vol_cm3:6.2f} cm^3, "
               f"X[{bb.xmin:7.2f},{bb.xmax:7.2f}] Y[{bb.ymin:6.2f},{bb.ymax:6.2f}] Z[{bb.zmin:6.2f},{bb.zmax:6.2f}]")
 
-    print("\n--- [2/4] Printed Part vs Printed Part Interference Audit ---")
+    print("\n--- [2/6] Printed Part vs Printed Part Interference Audit ---")
     printed_pairs = [
         ("Back_Chassis_Frame", "Top_Cover"),
         ("Top_Cover", "Slim_Sun_Shield"),
@@ -1641,11 +1864,15 @@ def verify_assembly_and_refs(parts: dict[str, cq.Workplane], refs: dict[str, cq.
         ("Back_Chassis_Frame", "Battery_Cradle"),
         ("Battery_Cradle", "Pole_Lid"),
         ("Back_Chassis_Frame", "Pole_Lid"),
-        ("Battery_Cradle", "Battery_Adapter_5000"),
-        ("Pole_Lid", "Battery_Adapter_5000"),
-        ("Back_Chassis_Frame", "Battery_Adapter_5000"),
+        ("Battery_Cradle_5000", "Battery_Door_5000"),
+        ("Battery_Cradle_5000", "Pole_Lid"),
+        ("Battery_Door_5000", "Pole_Lid"),
+        ("Back_Chassis_Frame", "Battery_Cradle_5000"),
+        ("Back_Chassis_Frame", "Battery_Door_5000"),
         ("Pole_Tilt_Wedge_37_5", "Pole_Lid"),
         ("Pole_Tilt_Wedge_37_5", "Battery_Cradle"),
+        ("Pole_Tilt_Wedge_37_5", "Battery_Cradle_5000"),
+        ("Pole_Tilt_Wedge_37_5", "Battery_Door_5000"),
         ("Pole_Tilt_Wedge_37_5", "Back_Chassis_Frame"),
         ("Pole_Tilt_Wedge_37_5", "Top_Cover"),
     ]
@@ -1655,7 +1882,7 @@ def verify_assembly_and_refs(parts: dict[str, cq.Workplane], refs: dict[str, cq.
         print(f"  {a_name:22s} vs {b_name:22s}: overlap = {vol:8.4f} mm^3")
         assert vol <= 0.05, f"Interference failure: {a_name} vs {b_name} = {vol:.4f} mm^3"
 
-    print("\n--- [3/4] Printed Enclosure vs Real REF-*.stp Hardware Audit ---")
+    print("\n--- [3/6] Printed Enclosure vs Real REF-*.stp Hardware Audit ---")
     ref_checks = [
         ("Back_Chassis_Frame",   "waveshare"),
         ("Top_Cover",            "waveshare"),
@@ -1679,8 +1906,8 @@ def verify_assembly_and_refs(parts: dict[str, cq.Workplane], refs: dict[str, cq.
         ("Battery_Cradle",       "bat10000"),
         ("Pole_Lid",             "bat10000"),
         ("Back_Chassis_Frame",   "bat10000"),
-        ("Battery_Cradle",       "bat5000"),
-        ("Battery_Adapter_5000", "bat5000"),
+        ("Battery_Cradle_5000",  "bat5000"),
+        ("Battery_Door_5000",    "bat5000"),
         ("Pole_Lid",             "bat5000"),
         ("Back_Chassis_Frame",   "bat5000"),
     ]
@@ -1693,11 +1920,13 @@ def verify_assembly_and_refs(parts: dict[str, cq.Workplane], refs: dict[str, cq.
     print(f"  REF_headphone          vs REF_speaker     : overlap = {hp_spk_ov:8.4f} mm^3")
     assert hp_spk_ov <= 0.05, f"Hardware collision: REF_headphone vs REF_speaker = {hp_spk_ov:.4f} mm^3"
 
-    print("\n--- [4/4] Tilted Rover vs Real REF-laser_pole_mount.stp Audit ---")
+    print("\n--- [4/6] Tilted Rover vs Real REF-laser_pole_mount.stp Audit ---")
     lm_parts = (
         "Pole_Tilt_Wedge_37_5",
         "Pole_Lid",
         "Battery_Cradle",
+        "Battery_Cradle_5000",
+        "Battery_Door_5000",
         "Back_Chassis_Frame",
         "Top_Cover",
         "Slim_Sun_Shield",
@@ -1717,6 +1946,55 @@ def verify_assembly_and_refs(parts: dict[str, cq.Workplane], refs: dict[str, cq.
             print(f"  REF_laser({mode:10s}, X={x_screw:5.2f}) vs {p_name:22s}: overlap = {vol:8.4f} mm^3")
             assert vol <= 0.05, f"REF_laser({mode}, X={x_screw}) vs {p_name}: {vol:.4f} mm^3"
 
+    print("\n--- [5/6] Kinematic Field-Swap Slide-Out Audit (5000 mAh Side-Access) ---")
+    lm_left_in = load_laser_mount_ref(S.WEDGE_REF_SLOT_INNER, "pole_left", lm_raw=refs["laser_mount_raw"])
+    lm_left_out = load_laser_mount_ref(S.WEDGE_REF_SLOT_OUTER, "pole_left", lm_raw=refs["laser_mount_raw"])
+    door_targets = [
+        ("Battery_Cradle_5000", parts["Battery_Cradle_5000"]),
+        ("Back_Chassis_Frame",  parts["Back_Chassis_Frame"]),
+        ("Pole_Lid",            parts["Pole_Lid"]),
+        ("REF_bat5000",         refs["bat5000"]),
+        ("REF_laser(in)",       lm_left_in),
+        ("REF_laser(out)",      lm_left_out),
+    ]
+    for dy in (-5.0, -11.0):
+        door_moved = parts["Battery_Door_5000"].translate((0.0, dy, 0.0))
+        for t_name, t_shp in door_targets:
+            vol = sum(s.Volume() for s in door_moved.intersect(t_shp).solids().vals())
+            print(f"  Door_5000(dY={dy:5.1f})   vs {t_name:22s}: overlap = {vol:8.4f} mm^3")
+            assert vol <= 0.05, f"Kinematic door collision at dY={dy}: {t_name} = {vol:.4f} mm^3"
+
+    bat_targets = [
+        ("Battery_Cradle_5000", parts["Battery_Cradle_5000"]),
+        ("Back_Chassis_Frame",  parts["Back_Chassis_Frame"]),
+        ("Pole_Lid",            parts["Pole_Lid"]),
+        ("REF_laser(in)",       lm_left_in),
+        ("REF_laser(out)",      lm_left_out),
+    ]
+    for dx in (25.0, 60.0):
+        bat_moved = refs["bat5000"].translate((dx, 0.0, 0.0))
+        for t_name, t_shp in bat_targets:
+            vol = sum(s.Volume() for s in bat_moved.intersect(t_shp).solids().vals())
+            print(f"  REF_bat5000(dX=+{dx:4.1f}) vs {t_name:22s}: overlap = {vol:8.4f} mm^3")
+            assert vol <= 0.05, f"Kinematic battery collision at dX=+{dx}: {t_name} = {vol:.4f} mm^3"
+
+    print("\n--- [6/6] Support-Free FDM Face-Normal Verification ---")
+    for name in ("Battery_Cradle_5000", "Battery_Door_5000"):
+        p_shp = to_print_bed(parts[name], "face_down")
+        faces = p_shp.faces().vals()
+        bad_faces = 0
+        for f in faces:
+            c = f.Center()
+            n = f.normalAt()
+            is_vert = abs(n.z) < 1e-4
+            is_bed = abs(c.z) < 1e-3 and n.z < -0.999
+            is_top = n.z > 0.999
+            if not (is_vert or is_bed or is_top):
+                bad_faces += 1
+                print(f"  [OVERHANG] {name}: center=({c.x:.2f},{c.y:.2f},{c.z:.2f}) n=({n.x:.3f},{n.y:.3f},{n.z:.3f})")
+        print(f"  [OK] {name:22s}: {len(faces):3d} faces checked, {bad_faces} overhangs (100% support-free)")
+        assert bad_faces == 0, f"{name} has {bad_faces} non-vertical overhang face(s)"
+
 
 def export_2d_dxf(path: Path) -> None:
     """Export AutoCAD LT 2010 compatible 2D DXF of chassis, standardized pod, adapter, crown, and tilt wedge."""
@@ -1730,6 +2008,7 @@ def export_2d_dxf(path: Path) -> None:
         "FASTENERS_M3": 1,
         "SUNSHIELD_GROOVE": 6,
         "POD_B2": 4,
+        "POD_B2_5000": 8,
         "CROWN_BULKHEAD": 2,
         "TILT_WEDGE_37_5": 5,
     }
@@ -1765,12 +2044,37 @@ def export_2d_dxf(path: Path) -> None:
         (S.POD_CAPTURE_X1, S.POD_CAPTURE_Y1),
         (bay_xl, S.POD_CAPTURE_Y1),
     ], close=True, dxfattribs={"layer": "POD_B2"})
+    # 5000 mAh Side-Access Pod layout (offset X = -140 mm)
+    px_off = -140.0
+    add_rect(px_off + S.POD_CX, S.POD_CY, S.POD_OUTER_W, S.POD_H, "POD_B2_5000")
+    # Raised 5000 mAh battery bay & bottom support shelf
     msp.add_lwpolyline([
-        (S.BAT5_POCKET_X0, S.POD_CAPTURE_Y1),
-        (bay_xr, S.POD_CAPTURE_Y1),
-        (bay_xr, S.BAT5_POCKET_Y1),
-        (S.BAT5_POCKET_X0, S.BAT5_POCKET_Y1),
-    ], close=True, dxfattribs={"layer": "POD_B2"})
+        (px_off + S.BAT5_POCKET_X0, S.BAT5_POCKET_Y0),
+        (px_off + S.BAT5_DOOR_X_IN, S.BAT5_POCKET_Y0),
+        (px_off + S.BAT5_DOOR_X_IN, S.BAT5_POCKET_Y1),
+        (px_off + S.BAT5_POCKET_X0, S.BAT5_POCKET_Y1),
+    ], close=True, dxfattribs={"layer": "POD_B2_5000"})
+    msp.add_lwpolyline([
+        (px_off + S.BAT5_POCKET_X0, S.BAT5_POCKET_Y0 - S.BAT5_SHELF_T),
+        (px_off + S.BAT5_SHELF_X1, S.BAT5_POCKET_Y0 - S.BAT5_SHELF_T),
+        (px_off + S.BAT5_SHELF_X1, S.BAT5_POCKET_Y0),
+        (px_off + S.BAT5_POCKET_X0, S.BAT5_POCKET_Y0),
+    ], close=True, dxfattribs={"layer": "POD_B2_5000"})
+    # 1-screw door seam + top tongue + bottom labyrinth step
+    msp.add_lwpolyline([
+        (px_off + S.BAT5_BOT_STEP_X + S.BAT5_DOOR_XY_CLEAR, S.POD_CY - S.POD_H / 2.0),
+        (px_off + S.BAT5_BOT_STEP_X + S.BAT5_DOOR_XY_CLEAR, S.BAT5_BOT_STEP_Y - S.BAT5_DOOR_XY_CLEAR),
+        (px_off + S.BAT5_DOOR_X_IN, S.BAT5_BOT_STEP_Y - S.BAT5_DOOR_XY_CLEAR),
+        (px_off + S.BAT5_DOOR_X_IN, S.BAT5_DOOR_TOP_Y),
+        (px_off + S.BAT5_TONGUE_X0, S.BAT5_DOOR_TOP_Y),
+        (px_off + S.BAT5_TONGUE_X0, S.BAT5_TONGUE_Y1),
+        (px_off + S.BAT5_TONGUE_X1, S.BAT5_TONGUE_Y1),
+        (px_off + S.BAT5_TONGUE_X1, S.BAT5_DOOR_TOP_Y),
+        (px_off + S.POD_CX + S.POD_OUTER_W / 2.0, S.BAT5_DOOR_TOP_Y),
+        (px_off + S.POD_CX + S.POD_OUTER_W / 2.0, S.POD_CY - S.POD_H / 2.0),
+    ], close=True, dxfattribs={"layer": "POD_B2_5000"})
+    for px, py in S.POD_M3_POINTS:
+        msp.add_circle((px_off + px, py), S.HOLE_CLEAR_M3 / 2.0, dxfattribs={"layer": "POD_B2_5000"})
     for qy in (S.POD_CY - S.POLE_Q20_DY / 2.0, S.POD_CY + S.POLE_Q20_DY / 2.0):
         msp.add_circle((S.POD_CX, qy), S.RUTHEX_Q20_OD / 2.0, dxfattribs={"layer": "POD_B2"})
 
@@ -1842,13 +2146,15 @@ def main() -> None:
 
     print(f"Building parametric {__version__} enclosure parts...")
     cradle, lid = build_battery_pod()
+    cradle5, door5 = build_battery_pod_5000()
 
     parts = {
         "Back_Chassis_Frame": build_back_chassis_frame(),
         "Top_Cover": build_top_cover(),
         "Battery_Cradle": cradle,
+        "Battery_Cradle_5000": cradle5,
+        "Battery_Door_5000": door5,
         "Pole_Lid": lid,
-        "Battery_Adapter_5000": build_battery_adapter_5000(),
         "Pole_Tilt_Wedge_37_5": build_pole_tilt_wedge(),
         "Slim_Sun_Shield": build_slim_sun_shield(),
         "Button_Plungers": build_button_plungers(),
@@ -1867,14 +2173,15 @@ def main() -> None:
         print(f"  Exported STEP -> {step_path.name}")
 
     stl_map = [
-        ("Back_Chassis_Frame",   "back_chassis_print.stl",    "back_down"),
-        ("Top_Cover",            "top_cover_print.stl",       "face_down"),
-        ("Battery_Cradle",       "bat_cradle_print.stl",      "face_down"),
-        ("Pole_Lid",             "pole_lid_print.stl",        "face_down"),
-        ("Battery_Adapter_5000", "bat_adapter_5000_print.stl","face_down"),
-        ("Pole_Tilt_Wedge_37_5", "pole_tilt_wedge_print.stl", "wedge_side_down"),
-        ("Slim_Sun_Shield",      "slim_sun_shield_print.stl",      "back_down"),
-        ("Button_Plungers",      "button_plungers_print.stl",      "plunger_flat"),
+        ("Back_Chassis_Frame",   "back_chassis_print.stl",       "back_down"),
+        ("Top_Cover",            "top_cover_print.stl",          "face_down"),
+        ("Battery_Cradle",       "bat_cradle_print.stl",         "face_down"),
+        ("Battery_Cradle_5000",  "bat_cradle_5000_print.stl",    "face_down"),
+        ("Battery_Door_5000",    "bat_door_5000_print.stl",      "face_down"),
+        ("Pole_Lid",             "pole_lid_print.stl",           "face_down"),
+        ("Pole_Tilt_Wedge_37_5", "pole_tilt_wedge_print.stl",    "wedge_side_down"),
+        ("Slim_Sun_Shield",      "slim_sun_shield_print.stl",    "back_down"),
+        ("Button_Plungers",      "button_plungers_print.stl",    "plunger_flat"),
         ("Plunger_Capture_Clip", "plunger_capture_clip_print.stl", "clip_flat"),
     ]
     for name, stl_name, orient in stl_map:
@@ -1883,24 +2190,27 @@ def main() -> None:
         cq.exporters.export(p_shp, str(stl_path), tolerance=0.05, angularTolerance=0.1)
         print(f"  Exported STL  -> {stl_name}")
 
-    # Export full SolidEdge B-Rep assemblies (10000 mAh standard & 5000 mAh w/ adapter)
-    for variant, bat_key, include_adapter in [
-        ("5000mAh", "bat5000", True),
-        ("10000mAh", "bat10000", False),
+    # Export full SolidEdge B-Rep assemblies (10000 mAh standard & 5000 mAh side-access)
+    for variant, bat_key, pod_parts in [
+        ("5000mAh", "bat5000", [
+            ("Battery_Cradle_5000", cq.Color(0.18, 0.22, 0.27, 1.0)),
+            ("Battery_Door_5000",   cq.Color(0.15, 0.55, 0.52, 1.0)),
+        ]),
+        ("10000mAh", "bat10000", [
+            ("Battery_Cradle",      cq.Color(0.18, 0.22, 0.27, 1.0)),
+        ]),
     ]:
         assy = cq.Assembly(name=f"RTK_Rover_Assembly_{variant}")
         assy_parts = [
             ("Back_Chassis_Frame", cq.Color(0.22, 0.25, 0.29, 1.0)),
             ("Top_Cover",          cq.Color(0.28, 0.34, 0.42, 0.92)),
-            ("Battery_Cradle",     cq.Color(0.18, 0.22, 0.27, 1.0)),
+            *pod_parts,
             ("Pole_Lid",           cq.Color(0.14, 0.17, 0.21, 1.0)),
             ("Pole_Tilt_Wedge_37_5", cq.Color(0.24, 0.30, 0.36, 1.0)),
             ("Slim_Sun_Shield",      cq.Color(0.12, 0.14, 0.17, 1.0)),
             ("Button_Plungers",      cq.Color(0.90, 0.45, 0.10, 1.0)),
             ("Plunger_Capture_Clip", cq.Color(0.85, 0.68, 0.15, 1.0)),
         ]
-        if include_adapter:
-            assy_parts.insert(3, ("Battery_Adapter_5000", cq.Color(0.15, 0.55, 0.52, 1.0)))
         for pname, color in assy_parts:
             assy.add(parts[pname], name=pname, color=color)
         for rname, rcolor in [

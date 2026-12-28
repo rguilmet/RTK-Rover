@@ -1,6 +1,12 @@
-"""Shared parametric mechanical dimensions for the RTK Rover v2.2.7 enclosure.
+"""Shared parametric mechanical dimensions for the RTK Rover v2.3.0 enclosure.
 
-Architecture (v2.2.7 - Unified Hollow Plunger Housing):
+Architecture (v2.3.0 - Side-Access 5000 mAh Battery Cradle + 1-Screw Door):
+- v2.3.0: Replaced Battery_Adapter_5000 with a dedicated 2-piece side-access
+  5000 mAh housing (Battery_Cradle_5000 3-screw cradle + Battery_Door_5000
+  1-screw interlocking right-side door sliding straight -Y 10.50 mm to unlock),
+  shifting the 5000 mAh cell up +13.25 mm (Y = 52.50..118.50 mm) for a 19 mm
+  inline JST-PH/XT30 connector & finger-pull bay over BAT_SLOT. Zero changes
+  to Back_Chassis_Frame, Pole_Lid, Battery_Cradle (10000 mAh), or other parts.
 - v2.2.7: Refactored the 6 separate Back_Chassis_Frame plunger blocks into one
   clean flush-sided hollow rectangular housing (X = 46.00..60.00 mm,
   Y = 20.00..52.00 mm) with continuous side walls tying the outer flange wall to
@@ -46,11 +52,13 @@ Architecture (v2.2.7 - Unified Hollow Plunger Housing):
      acoustic grille slots, 4 x UM982 status LED light pipes + SWITCH pinhole,
      Option H1 U-groove, downward inverted-U comb capturing button plungers, and
      matching lower-half top-corner wrap (Y <= 173.0) for 6 symmetric M3 x 8/10 CSK.
-  3. Standardized External Option B2 Pod (10000 mAh Footprint + Removable 5000 mAh Insert):
-     Unified skeletonized Battery_Cradle (with integral Bottom-Left Capture Corner
-     opposite the shared Bottom-Right cable exit) + solid Pole_Lid (twin 1/4"-20
-     Ruthex inserts) bolting onto the 4 x M3 grid & aligned JST slot, plus removable
-     skeletonized L-truss Battery_Adapter_5000 dropping cleanly inside the bay.
+  3. External Option B2 Pods (Shared 4 x M3 Grid & Aligned JST Slot):
+     - 10000 mAh: Unified skeletonized Battery_Cradle (4-screw, integral
+       Bottom-Left Capture Corner opposite Bottom-Right cable exit) + solid
+       Pole_Lid (twin 1/4"-20 Ruthex inserts).
+     - 5000 mAh: Dedicated 2-piece side-access Battery_Cradle_5000 (3-screw:
+       TL/TR/BL) + Battery_Door_5000 (1-screw: BR, straight -Y 10.50 mm
+       slide-out interlock with top tongue-in-mortise & bottom labyrinth step).
   4. Slim_Sun_Shield (Option H1): Ultra-thin 1.6 mm PETG tapered hood plugging into
      the recessed U-groove in Top_Cover (zero magnets, zero protruding side bosses).
 
@@ -64,7 +72,7 @@ Coordinate convention (looking at the front touchscreen in portrait, USB-C down)
 import os
 
 __filename__ = os.path.basename(__file__)
-__version__ = "v2.2.7"
+__version__ = "v2.3.0"
 
 # ==============================================================================
 # Overall Main Electronics Body (PETG on Snapmaker 2.0, 100% Support-Free)
@@ -356,12 +364,25 @@ BAT10_CELL_W = 63.0         # Placed X=[-29.50, +33.50], body Y=[39.25, 154.25]
 BAT10_CELL_H = 115.0
 BAT10_CELL_T = 11.0
 
-# Removable Skeletonized 5000 mAh Adapter Insert (drops cleanly inside standardized POD_BAY)
-ADAPTER_SLIP = 0.25         # Per-side slip clearance inside bay (Y_bot = 38.75 + 0.25 = 39.00)
-ADAPTER_WALL = 2.0
-ADAPTER_WEB_THK = 1.8
+# Dedicated 2-Piece Side-Access 5000 mAh Pod (replaces Battery_Adapter_5000)
+# Battery_Cradle_5000 (3-screw: TL/TR/BL) + Battery_Door_5000 (1-screw: BR, -Y slide-out)
+BAT5_CELL_Y0 = 52.50        # Cell body Y=[52.50, 118.50], wire tab Y=[50.50, 52.50], X=[-21.50, +33.50]
 BAT5_POCKET_X0 = -22.25     # -0.75 mm slip left of 5000 mAh left edge (-21.50)
-BAT5_POCKET_Y1 = 106.00     # +0.75 mm slip past 5000 mAh top edge (+105.25)
+BAT5_DOOR_X_IN = 34.25      # +0.75 mm right of cell (+33.50); matches POD_CX + POD_BAY_W/2
+BAT5_POCKET_Y0 = 52.00      # -0.50 mm below cell body (52.50); leaves 19 mm inline connector bay
+BAT5_POCKET_Y1 = 119.25     # +0.75 mm above cell body (118.50)
+BAT5_SHELF_T = 2.50         # Bottom support shelf thickness (Y=[49.50, 52.00])
+BAT5_SHELF_X1 = 16.00       # Supports 70% of cell width; leaves X=[+16.00, +34.25] open for JST & finger hook
+BAT5_DOOR_Z_CLEAR = 0.15    # Per-side Z clearance -> door thick=12.50 mm (Z=[-40.65, -28.15]) vs cradle 12.80 mm
+BAT5_DOOR_XY_CLEAR = 0.25   # Uniform PETG slip clearance across all mating seams
+BAT5_DOOR_TOP_Y = 121.25    # Door main body top; cradle upper block starts at 121.50
+BAT5_TONGUE_X0 = 40.00      # 5.15 mm interlocking tongue; mortise X=[39.75, 45.40]
+BAT5_TONGUE_X1 = 45.15      # Leaves 2.60 mm outer capture wall [45.40, 48.00] & 5.75 mm inner pier [34.00, 39.75]
+BAT5_TONGUE_Y1 = 131.75     # 10.50 mm engagement; mortise roof at 132.25 (5.45 mm solid PETG below TR boss)
+BAT5_BOT_STEP_X = 31.50     # Cradle bottom rail steps back to X=31.50 for Y<=28.50
+BAT5_BOT_STEP_Y = 28.50     # Door bottom foot Y=[26.00, 28.25] tucks under to X=31.75 (straight -Y slide-out)
+BAT5_DOOR_GRIP_DEPTH = 0.80 # Recessed outer finger-grip grooves on +X=+48.00 face
+BAT5_DOOR_OUTER_WALL = 2.40 # Keeps >= 1.60 mm (4 perimeters) behind recessed grip grooves
 
 # ==============================================================================
 # 9. Option H1 Slim Slot-In Sun Shield (Zero Magnets, Zero Protruding Bosses)

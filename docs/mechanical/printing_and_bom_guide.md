@@ -1,13 +1,13 @@
-# RTK Rover Snapmaker 2.0 PETG Print Guide & Fastener BOM (`CAD v2.2.7`)
+# RTK Rover Snapmaker 2.0 PETG Print Guide & Fastener BOM (`CAD v2.3.0`)
 
-Complete 3D-printing profile, slicer overrides, heat-set insert reference, verified fastener stack-up calculations, and assembly order for the **RTK Rover Option A** mechanical enclosure (`CAD v2.2.7`).
+Complete 3D-printing profile, slicer overrides, heat-set insert reference, verified fastener stack-up calculations, and assembly order for the **RTK Rover Option A** mechanical enclosure (`CAD v2.3.0`).
 
 * **Enclosure Architecture & CAD Previews:** [`cad/README.md`](cad/README.md)
-* **Pre-Oriented Support-Free STL Files (`9` files):** [`cad/stl/`](cad/stl/)
+* **Pre-Oriented Support-Free STL Files (`10` files):** [`cad/stl/`](cad/stl/)
 * **Parametric Source Datums:** [`cad/rover_specs.py`](cad/rover_specs.py)
 * **Snapmaker Luban `4.15.0` PETG Profiles (A350T, Verified):** [`cad/snapmaker/`](cad/snapmaker/)
 
-All `9` meshes in [`cad/stl/`](cad/stl/) (`*_print.stl`) are already rotated flat onto `Z = 0` and engineered to print **100% support-free** with a standard `0.4 mm` nozzle.
+All `10` meshes in [`cad/stl/`](cad/stl/) (`*_print.stl`) are already rotated flat onto `Z = 0` and engineered to print **100% support-free** with a standard `0.4 mm` nozzle.
 
 ---
 
@@ -29,7 +29,7 @@ Apply these baseline settings in **Snapmaker Luban**, **PrusaSlicer**, or **Orca
 | **Layer Height & Width** | `0.20 mm` layers, `0.40-0.42 mm` line width (enable Arachne perimeter generator if available) | Matches the `1.60 mm` (`4`-perimeter) capture rim, speaker frame, and sun shield walls cleanly. |
 | **Perimeters / Shells** | `4` perimeters (`1.60 mm` min wall), `5` top / `5` bottom layers (`1.00 mm`) | Guarantees solid wall rings around all `M2` / `M3` Ruthex heat-set bosses (`>= 1.3 mm` / `1.6 mm` CAD wall). |
 | **Elephant's Foot Comp.** | `0.15-0.20 mm` | Keeps first-layer dimensions true on `Top_Cover`'s `1.90 mm` Sun Shield U-groove, glass bezel, and `M3` CSK bores. |
-| **Supports** | **OFF (`None`)** | All horizontal holes (`USB-C`, `MicroSD`, `GX-12` & `E220` D-flats, `3.5mm` `M6` bore + full-height straight jack recess), `CSK` cones, `4`-side slotted speaker L-pillars, the unified hollow plunger housing (side-wall clip slots + centerline-split lower nose U-cradle), `Top_Cover`'s continuous `13.30 mm` front left skirt over the L-tab notch, and `Pole_Tilt_Wedge_37_5`'s open Warren truss, pure round `1/4"-20` bores/wrench holes, and `45-deg` lofted spine pocket are self-supporting. |
+| **Supports** | **OFF (`None`)** | All horizontal holes (`USB-C`, `MicroSD`, `GX-12` & `E220` D-flats, `3.5mm` `M6` bore + full-height straight jack recess), `CSK` cones, `4`-side slotted speaker L-pillars, the unified hollow plunger housing (side-wall clip slots + centerline-split lower nose U-cradle), `Top_Cover`'s continuous `13.30 mm` front left skirt over the L-tab notch, both `5000 mAh` side-access pod parts (pure 2.5D vertical extrusions verified `223/223` zero-overhang faces), and `Pole_Tilt_Wedge_37_5`'s open Warren truss, pure round `1/4"-20` bores/wrench holes, and `45-deg` lofted spine pocket are self-supporting. |
 
 ### Pre-Print PETG Tips
 * **Dry Spool First:** Even sealed PETG absorbs moisture; drying at `60-65 deg C` for `4-6 h` eliminates stringing inside the `Battery_Cradle` Warren truss, `Pole_Tilt_Wedge_37_5` open Warren-truss struts, `1.90 mm` Sun Shield U-groove, and `4` `Dia 1.95 mm` `UM982` LED holes.
@@ -37,7 +37,7 @@ Apply these baseline settings in **Snapmaker Luban**, **PrusaSlicer**, or **Orca
 
 ---
 
-## 2. Per-Part Slicer Overrides (`9` STL Files)
+## 2. Per-Part Slicer Overrides (`10` STL Files)
 
 | STL File | Vol (`cm^3`) | Print Size (`mm`) | Layer / Walls / Infill | Adhesion & Print Notes |
 | :--- | :---: | :---: | :--- | :--- |
@@ -47,11 +47,12 @@ Apply these baseline settings in **Snapmaker Luban**, **PrusaSlicer**, or **Orca
 | [`top_cover_print.stl`](cad/stl/top_cover_print.stl) | `64.08` | `120.0 x 180.0 x 24.85` | `0.20 mm`, `4` walls, `25%` gyroid | Prints **face-down** (bed texture becomes front faceplate) with an open-top left notch clearing the headphone L-Tab. Use **outer-only brim** (or skirt only) so brim never fills the flush glass opening or `1.90 mm` U-groove. |
 | [`pole_lid_print.stl`](cad/stl/pole_lid_print.stl) | `63.24` | `92.0 x 132.0 x 19.2` | `0.20 mm`, **`5-6` walls**, **`60-100%` gyroid** | Primary structural mount carrying the `1/4"-20` survey pole clamp. Use `100%` infill (or a `100%` infill modifier over the central spine) so clamp torque cannot crush the bosses. |
 | [`pole_tilt_wedge_print.stl`](cad/stl/pole_tilt_wedge_print.stl) | `54.12` | `66.9 x 89.8 x 32.0` | `0.20 mm`, **`5-6` walls**, **`40-60%` gyroid** | Skeletonized open Warren-truss bracket (**`32.0 mm` tall, side-down `Z = 0`, `0` supports**) with pure round `1/4"-20` SHCS bores/holes (`3-4 mm` optional outer brim). Setting `6` walls (`2.40 mm` @ `0.40 mm`) makes the `4.5 mm` outer chords & mid-strut, `4.0 mm` tie struts, and `3.2 mm` skirts 100% solid perimeters while `40-60%` gyroid fills the `8.0 mm` spine plate & base boss. |
-| [`bat_cradle_print.stl`](cad/stl/bat_cradle_print.stl) | `32.14` | `92.0 x 132.0 x 12.8` | `0.20 mm`, **`5` walls**, `25%` gyroid | Setting `5` walls makes the `2.0 mm` outer/inner walls and `1.8 mm` Warren-truss web print as 100% solid perimeters. |
-| [`bat_adapter_5000_print.stl`](cad/stl/bat_adapter_5000_print.stl) | `13.90` | `64.0 x 115.8 x 12.6` | `0.20 mm`, **`5` walls**, `25%` gyroid | Only needed when installing the `5000 mAh` LiPo cell inside the standardized `10000 mAh` bay. |
+| [`bat_cradle_print.stl`](cad/stl/bat_cradle_print.stl) | `32.14` | `92.0 x 132.0 x 12.8` | `0.20 mm`, **`5` walls**, `25%` gyroid | For the **`10000 mAh`** 4-screw build. Setting `5` walls makes the `2.0 mm` outer/inner walls and `1.8 mm` Warren-truss web print as 100% solid perimeters. |
+| [`bat_cradle_5000_print.stl`](cad/stl/bat_cradle_5000_print.stl) | `29.31` | `92.0 x 132.0 x 12.8` | `0.20 mm`, **`5` walls**, `25%` gyroid | For the **`5000 mAh`** field-swap build (`3`-screw `TL/TR/BL`, raised bay over `19 mm` inline connector bay, `155` faces / `0` overhangs). `5` walls makes the `2.0 mm` frame, shelf, and `1.8 mm` web 100% solid. |
+| [`bat_door_5000_print.stl`](cad/stl/bat_door_5000_print.stl) | `10.24` | `16.25 x 105.75 x 12.5` | `0.20 mm`, **`5` walls**, `25%` gyroid | `1`-screw (`BR`) right-side interlocking door (`0.15 mm/side` Z slip, `68` faces / `0` overhangs). Use a `3-4 mm` outer brim if desired for bed adhesion; `5` walls keeps the `1.60 mm` backing wall behind all `7` grip grooves 100% solid. |
 | [`slim_sun_shield_print.stl`](cad/stl/slim_sun_shield_print.stl) | `9.70` | `69.2 x 88.8 x 29.7` | `0.20 mm`, `4` walls (`100%` solid) | **Use a `5 mm` outer brim** (narrow `1.60 mm` U-channel footprint needs extra bed grip) and keep outer-wall speed at `25-30 mm/s`. |
 
-* **Total Filament Estimate:** `330.51 cm^3` CAD solid volume across all `9` parts (`316.61 cm^3` for the `10000 mAh` build omitting `bat_adapter_5000_print.stl`), using roughly `~275-330 g` of PETG (`~0.3` of a `1 kg` spool at `1.27 g/cm^3` with recommended wall/infill overrides and brims).
+* **Total Filament Estimate:** `356.16 cm^3` CAD solid volume across all `10` parts (`316.61 cm^3` for the `10000 mAh` build or `324.02 cm^3` for the `5000 mAh` side-access build, saving `6.49 cm^3` vs. `v2.2.7`'s `Battery_Cradle + Adapter`), using roughly `~275-330 g` of PETG per build (`~0.3` of a `1 kg` spool at `1.27 g/cm^3` with recommended wall/infill overrides and brims).
 
 ---
 
@@ -86,7 +87,7 @@ Standard ISO/DIN length convention applies throughout:
 | Joint | Qty | Kit Screw | Head Type | Notes / Washer | Stack Span | Thread Engagement | Max Safe Length |
 | :--- | :---: | :--- | :--- | :--- | :---: | :---: | :---: |
 | **`Top_Cover` -> `Back_Chassis_Frame` (front closure)** | **`6`** | **`M3 x 8 mm`** | `90-deg` Flat CSK | Kit 3 (`M3` CSK; `M3 x 10 mm` also fits) | `2.65 mm` | `5.35 mm` (`~10.7` threads) | `10.65 mm` |
-| **`Pole_Lid` + `Battery_Cradle` -> `Back_Chassis_Frame`** | **`4`** | **`M3 x 20 mm`** | `90-deg` Flat CSK | Kit 3 (`M3` CSK; **never use `25 mm`**) | `15.90 mm` (`3.0 + 0.1 + 12.8`) | `4.10 mm` (`~8.2` threads) | `22.80 mm` |
+| **`Pole_Lid` + `Battery_Cradle` / `Battery_Cradle_5000` -> `Back_Chassis_Frame`** | **`4`** | **`M3 x 20 mm`** | `90-deg` Flat CSK | Kit 3 (`M3` CSK; **never use `25 mm`**; optional `M3 x 20` knurled thumbscrew at `BR` on `5000 mAh` build for tool-free swaps) | `15.90 mm` (`3.0 + 0.1 + 12.8`; `15.60 mm` over `12.50 mm` door) | `4.10 mm` (`4.40 mm` at `BR` door) | `22.80 mm` |
 | **`Waveshare 3.5B` -> Rear Pillars** | **`4`** | **`M2 x 20 mm`** | `90-deg` Flat CSK | Kit 1 (`M2` CSK) | `16.50 mm` (`Z=-28.0..-11.50`) | `3.50 mm` into brass pillars | -- |
 | **`Holybro UM982` -> Rear Pillars (`1.60 mm` CSK recess)** | **`4`** | **`M2 x 12 mm`** | `90-deg` Flat CSK | Kit 1 (`M2` CSK; seated in `1.60 mm` recess) | `9.20 mm` (`Z=-26.4..-17.20`) | `2.80 mm` (`7.0` threads) | `13.20 mm` (`4.0 mm` hole) |
 | **`Power Board` PCB -> Stand-offs** | **`4`** | **`M2 x 6 mm`** | Button Head | Kit 2 (`M2` Button + **`1 x M2` flat washer**) | `~1.57 mm` PCB + `~0.3-0.5 mm` washer | `~3.9-4.1 mm` into `4.0 mm` Ruthex | `~6.9 mm` (`5.0 mm` bore) |
@@ -134,5 +135,8 @@ Standard ISO/DIN length convention applies throughout:
    * **Verify all `3` plunger clicks directly on `Waveshare` before closing the cover** (both `Plunger_Capture_Clip` and the integral lower nose U-cradle keep them positively centered and anti-tip).
    * Plug and dress the `2x16` DuPont harness under `Waveshare` (`+X` right-facing header clears the `Speaker` by `10.13 mm` and clears the `RTC` cradle by `2.52+ mm`), and feed the battery `JST-PH` lead through `BAT_SLOT` (`(25.0, 35.5)`).
 5. **Close Front Cover:** Lower `Top_Cover` straight down (`-Z`) onto `Back_Chassis_Frame` (positively trapping `Plunger_Capture_Clip` with `0.80 mm` top clearance) and torque `6 x M3 x 8 mm CSK` screws evenly; press `4` clear PETG light pipes into the LED bores and slide `Slim_Sun_Shield` into the front U-groove if used.
-6. **Attach Rear Battery & Pole Pod:** Route the LiPo cell (`+ Battery_Adapter_5000` if using `5000 mAh`) against the Bottom-Left Capture Corner with leads exiting Bottom-Right through `BAT_SLOT`, seat `Battery_Cradle` + `Pole_Lid`, and secure with `4 x M3 x 20 mm CSK` screws (never `25 mm`).
+6. **Attach Rear Battery & Pole Pod:**
+   * **`10000 mAh` Build (`Battery_Cradle`):** Route the LiPo cell against the Bottom-Left Capture Corner with leads exiting Bottom-Right through `BAT_SLOT`, seat `Battery_Cradle` + `Pole_Lid`, and secure with `4 x M3 x 20 mm CSK` screws (never `25 mm`).
+   * **`5000 mAh` Side-Access Build (`Battery_Cradle_5000` + `Battery_Door_5000`):** Route a short inline **JST-PH (or XT30) female pigtail** out `BAT_SLOT` into the `19.0 mm` lower connector bay (`Y = 31.0..49.5`) so field batteries unplug without opening `Top_Cover`. Fasten `Battery_Cradle_5000` + `Pole_Lid` permanently with `3 x M3 x 20 mm CSK` screws at `TL`, `TR`, and `BL`. Slide the `5000 mAh` cell in from `+X` onto the horizontal shelf (`Y = 49.5..52.0`), plug in the inline connector, push `Battery_Door_5000` straight **`+Y` `10.50 mm`** into the top mortise until seated flush, and lock with the single `BR` `M3 x 20 mm CSK` screw (or an optional low-profile `M3 x 20` knurled thumbscrew for tool-free field swaps; `33.85 mm` clearance behind `BR` even at the innermost laser-shelf slot).
+   * **Field Swap (on the pole):** Unscrew only `BR` -> slide `Battery_Door_5000` straight down **`-Y` `10.50 mm`** -> slide battery straight out **`+X`** -> unplug/swap -> reverse.
 7. **Mount `37.5 deg` Tilt Wedge & Laser Clamp:** Seat `Pole_Lid`'s `24 x 74 mm` spine into `Pole_Tilt_Wedge_37_5`'s `2.5 mm` `45-deg`-funneled alignment pocket and tighten `2 x 1/4"-20 x 3/4"` (or `5/8"`) Allen SHCS bolts (**no washers**, `100%` flush head seat) through the pure round rear `Dia 11.40 mm` wrench holes and open Warren-truss interior (`3/16"` ball-end or standard L-key). Remove the laser-level adapter sleeve and knurled collar from the laser pole clamp to expose the bare `8.0 mm` `1/4"-20` stud, orient the Rover sideways on the platform (`pole_left` recommended with pole clamp on the left `-X` side leaving right-side buttons + `MicroSD` open; symmetric for `pole_right`), straddle the `6.0 mm` front/rear skirts over the `60 mm` shelf edges, and tighten the clamp's thumbscrew into the wedge's base `1/4"-20` insert (`~7.5 mm` / `~6` threads engagement, leaving the bottom `USB-C` edge overhanging forward/below the `60 mm` shelf front edge unobstructed across the full `53.5 mm` slide).

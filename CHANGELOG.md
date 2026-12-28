@@ -5,6 +5,19 @@ All notable changes to the **RTK Rover** project will be documented in this file
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [docs/mechanical/cad v2.3.0] - 2026-12-28
+### Added & Changed
+- **2-Piece Side-Access `5000 mAh` Battery Housing (`3`-Screw Cradle + `1`-Screw Interlocking Door, [`rover_specs.py`](docs/mechanical/cad/rover_specs.py) `v2.3.0`, [`generate_rover_enclosure.py`](docs/mechanical/cad/generate_rover_enclosure.py) `v2.3.0`, [`rtk_rover_enclosure.scad`](docs/mechanical/cad/rtk_rover_enclosure.scad) `v2.3.0`, [`cad/README.md`](docs/mechanical/cad/README.md), [`printing_and_bom_guide.md`](docs/mechanical/printing_and_bom_guide.md)):**
+  - Replaced `Battery_Adapter_5000` with dedicated field-swappable [`Battery_Cradle_5000.step`](docs/mechanical/cad/step/Battery_Cradle_5000.step) / [`bat_cradle_5000_print.stl`](docs/mechanical/cad/stl/bat_cradle_5000_print.stl) (`29.31 cm^3`, `3`-screw `TL/TR/BL`) and [`Battery_Door_5000.step`](docs/mechanical/cad/step/Battery_Door_5000.step) / [`bat_door_5000_print.stl`](docs/mechanical/cad/stl/bat_door_5000_print.stl) (`10.24 cm^3`, `1`-screw `BR`, `12.50 mm` thick w/ `0.15 mm/side` Z slip). Combined volume `39.55 cm^3` saves `6.49 cm^3` (`14.1%`) vs. `v2.2.7`'s `Battery_Cradle + Adapter`.
+  - Designed straight `-Y` `10.50 mm` slide-out interlock (top `5.15 x 10.50 mm` tongue-in-mortise w/ `2.60 mm` solid outer wall tied to `TR`, bottom labyrinth step at `X = 31.50, Y = 28.50`, `7` recessed horizontal outer grip grooves w/ `>= 1.60 mm` backing wall, closed `Dia 3.40 mm` `BR` shear-lock bore).
+  - Shifted the `5000 mAh` cell bay up `+13.25 mm` (`Y = 52.00..119.25`) over a `19.0 mm` tall inline JST-PH / XT30 connector & finger-pull bay directly above `BAT_SLOT` (`X = [-22.25, +16.00]` support shelf w/ `R1.0` nose).
+  - Zero changes to `Back_Chassis_Frame.step`, `Pole_Lid.step`, `Battery_Cradle.step` (`10000 mAh`), `Top_Cover.step`, `Pole_Tilt_Wedge_37_5.step`, `Slim_Sun_Shield.step`, `Button_Plungers.step`, `Plunger_Capture_Clip.step`, or `RTK_Rover_Assembly_10000mAh.step` (all verified unchanged via `git status`).
+  - Removed obsolete `step/Battery_Adapter_5000.step` and `stl/bat_adapter_5000_print.stl`; updated `RTK_Rover_Assembly_5000mAh.step`, `RTK_Rover_Interfaces_2D.dxf` (`POD_B2_5000` layer), `cad_preview_pods_comparison.png`, and `cad_preview_print_plates.png`.
+
+### Verified
+- CadQuery `v2.3.0`: `10/10` manifold checks, **`101/101` `0.0000 mm^3` rest & kinematic field-swap interference checks** (incl. `Door_5000` `dY = -5.0/-11.0 mm` and `REF_bat5000` `dX = +25.0/+60.0 mm` on `REF-laser_pole_mount.stp` `pole_left` inner/outer), and **`223/223` zero-overhang support-free face-normal checks** (`Battery_Cradle_5000`: `155`, `Battery_Door_5000`: `68`).
+- OpenSCAD `Manifold --hardwarnings`: `cradle5`, `door5`, `cradle5_print`, and `door5_print` all exited `0` (`Status: NoError`).
+
 ## [v0.16.1] - 2026-12-26
 ### Changed
 - **Standardized `LV_USE_FLOAT = 0` ([`lv_conf.h`](lv_conf.h)):** Flipped `LV_USE_FLOAT` from `1` to `0` to match `Magnetic_Field_Scanner`, `Differential_Pressure_Meter`, `Field_Instrument_Core` (`CoreSmoke_35B`), and project invariants (enabling shared LVGL `ccache` objects across all instruments).
